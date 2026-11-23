@@ -69,6 +69,23 @@ services:
       retries: 5
       start_period: 5s
 
+  order-mongo:
+    image: mongo:7
+    container_name: order-mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${ORDER_MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${ORDER_MONGO_ROOT_PASSWORD}
+      MONGO_INITDB_DATABASE: ${ORDER_MONGO_DATABASE}
+    volumes:
+      - order_mongo_data:/data/db
+    healthcheck:
+      test:
+        ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 3s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
   # ---------- Services ----------
   discovery-service:
     image: buy01/discovery-service:${IMAGE_TAG:-latest}
@@ -106,8 +123,6 @@ services:
       timeout: 5s
       retries: 10
       start_period: 5s
-    # entrypoint: ["sh", "-c", "echo 'Simulating container crash!' && exit 1"]
-
 
   product-service:
     image: buy01/product-service:${IMAGE_TAG:-latest}

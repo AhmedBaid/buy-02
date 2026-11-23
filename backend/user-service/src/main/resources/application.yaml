@@ -8,7 +8,7 @@ spring:
   config:
     import:
     - optional:file:../.env[.properties]
- 
+
   mongodb:
     uri: mongodb://${USERDB_USERNAME}:${USERDB_PASSWORD}@${USERDB_HOST}:27017/${USERDB_NAME}?authSource=admin
 server:

@@ -1,3 +1,22 @@
 spring:
   application:
-    name: order-service
+    name: ${ORDER_SERVICE_NAME:order-service}
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 11MB
+  config:
+    import:
+    - optional:file:../.env[.properties]
+
+  mongodb:
+    uri: ${ORDER_MONGO_URI}
+server:
+  port: ${ORDER_SERVICE_PORT:8084}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true

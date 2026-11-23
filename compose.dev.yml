@@ -16,6 +16,10 @@ services:
     ports:
       - "27019:27017"
 
+  order-mongo:
+    ports:
+      - "27020:27017"
+
   discovery-service:
     ports:
       - "${EUREKA_PORT:-8761}:8761"
