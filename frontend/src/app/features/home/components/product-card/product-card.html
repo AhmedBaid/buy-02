@@ -1,0 +1,71 @@
+<article class="product-card">
+  <div class="product-media">
+    @if (product.imageUrls && product.imageUrls.length > 0) {
+      <div class="p-media-slider">
+        @if (product.imageUrls.length > 1) {
+          <button title="Previous image" type="button" class="slide-arrow prev" (click)="prevMedia()">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <button title="Next image" type="button" class="slide-arrow next" (click)="nextMedia()">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        }
+
+        <div class="slider-content">
+          <img
+            title="Product Image"
+            [src]="getMediaUrl(product.imageUrls[product.currentMediaIndex || 0])"
+            [alt]="product.name"
+            class="slider-media"
+          />
+        </div>
+
+        @if (product.imageUrls.length > 1) {
+          <div class="slider-indicators">
+            @for (media of product.imageUrls; track $index) {
+              <span class="dot" [class.active]="(product.currentMediaIndex || 0) === $index"></span>
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <img class="no-image" src="images/noProductImage.png" alt="No product image available" />
+    }
+
+    @if (editable) {
+      <div class="product-actions">
+        <button type="button" class="three-dot" title="Options" (click)="toggleMenu()">
+          <i class="fa-solid fa-ellipsis-vertical"></i>
+        </button>
+
+        @if (product.isMenuOpen) {
+          <div class="product-menu">
+            <button type="button" class="menu-item" (click)="requestEdit()">
+              <i class="fa-solid fa-pen-to-square"></i> Edit
+            </button>
+            <button type="button" class="menu-item danger" (click)="requestDelete()">
+              <i class="fa-solid fa-trash"></i> Delete
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="product-info">
+    <h3 class="product-name line-clamp-1 break-words" [title]="product.name">{{ product.name }}</h3>
+    <p class="product-description line-clamp-1 break-words" [title]="product.description">
+      {{ product.description || 'No description available.' }}
+    </p>
+    <div class="product-footer">
+      <span
+        class="stock"
+        [class.out]="product.quantity === 0"
+        [class.low]="product.quantity > 0 && product.quantity <= 5"
+      >
+        @if (product.quantity === 0) { Out of stock } @else { Stock: {{ product.quantity }} }
+      </span>
+      <span class="price-badge">{{ product.price }}$</span>
+    </div>
+  </div>
+</article>

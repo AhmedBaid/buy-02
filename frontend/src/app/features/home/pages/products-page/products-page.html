@@ -1,0 +1,22 @@
+<section class="product-container">
+  <h2 class="page-title">Product Catalog</h2>
+
+  <div class="product-grid">
+    @for (product of products(); track product.id) {
+      <app-product-card [product]="product" />
+    }
+  </div>
+</section>
+
+@if (isLoading) {
+<div class="loading-spinner">
+  <div class="spinner"></div>
+  <span>Loading products...</span>
+</div>
+}
+
+@if (products().length === 0 && !isLoading) {
+<div class="no-posts-message">
+  <p>No products available.</p>
+</div>
+}
