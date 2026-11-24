@@ -116,7 +116,6 @@ services:
       USERDB_PASSWORD: ${USERDB_PASSWORD}
       USERDB_NAME: ${USERDB_NAME}
       EUREKA_URL: ${EUREKA_URL}
-      USER_SERVICE_PORT: ${USER_SERVICE_PORT}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
       interval: 5s
@@ -167,6 +166,31 @@ services:
       MEDIA_STORAGE_BUCKET: ${MEDIA_STORAGE_BUCKET}
       AUTH_USER_ID_HEADER: ${AUTH_USER_ID_HEADER}
       AUTH_USER_ROLE_HEADER: ${AUTH_USER_ROLE_HEADER}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  order-service:
+    image: buy01/order-service:${IMAGE_TAG:-latest}
+    build: ./backend/order-service
+    container_name: order-service
+    depends_on:
+      order-mongo:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+    environment:
+      AUTH_USER_ID_HEADER: ${AUTH_USER_ID_HEADER}
+      AUTH_USER_ROLE_HEADER: ${AUTH_USER_ROLE_HEADER}
+      secret_key: ${secret_key}
+      ORDER_MONGO_HOST: ${ORDER_MONGO_HOST}
+      ORDER_MONGO_USERNAME: ${ORDER_MONGO_USERNAME}
+      ORDER_MONGO_PASSWORD: ${ORDER_MONGO_PASSWORD}
+      ORDER_MONGO_DATABASE: ${ORDER_MONGO_DATABASE}
+      EUREKA_URL: ${EUREKA_URL}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
       interval: 5s

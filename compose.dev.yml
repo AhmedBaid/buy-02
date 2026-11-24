@@ -35,6 +35,10 @@ services:
   media-service:
     ports:
       - "${MEDIA_SERVICE_PORT:-8083}:8080"
+  
+  order-service:
+    ports:
+      - "${ORDER_SERVICE_PORT:-8084}:8080"
 
   api-gateway:
     ports:
