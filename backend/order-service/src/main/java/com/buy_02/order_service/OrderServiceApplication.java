@@ -1,4 +1,4 @@
-package com.buy_01.order_service;
+package com.buy_02.order_service;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
