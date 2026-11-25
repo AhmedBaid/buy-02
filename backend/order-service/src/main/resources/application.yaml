@@ -8,9 +8,9 @@ spring:
   config:
     import:
     - optional:file:../.env[.properties]
-
   mongodb:
     uri: ${ORDER_MONGO_URI}
+
 server:
   port: ${ORDER_SERVICE_PORT:8084}
 

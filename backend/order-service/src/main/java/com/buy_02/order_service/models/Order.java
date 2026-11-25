@@ -4,12 +4,12 @@ import java.time.Instant;
 import java.util.List;
 
 import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import com.buy_02.order_service.enums.OrderStatus;
 
-import jakarta.persistence.Id;
 import lombok.Getter;
 
 @Document(collection = "order")
