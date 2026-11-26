@@ -1,11 +1,6 @@
 spring:
   application:
     name: api-gateway
-
-  config:
-    import:
-      - optional:file:../.env[.properties]
-
   cloud:
     gateway:
       server:
