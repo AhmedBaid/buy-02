@@ -135,7 +135,6 @@
   padding: 0;
   color: var(--dark);
   cursor: pointer;
-  background: rgb(255 255 255 / 0.92);
   border: none;
   border-radius: 50%;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
