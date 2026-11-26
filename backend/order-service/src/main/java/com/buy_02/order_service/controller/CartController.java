@@ -2,9 +2,14 @@ package com.buy_02.order_service.controller;
 
 import java.security.Principal;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.validation.Valid;
 
 import com.buy_02.order_service.dto.request.AddCartItemRequest;
 import com.buy_02.order_service.models.Cart;
@@ -20,8 +25,9 @@ public class CartController {
     }
 
     @PostMapping("/add")
-    public Cart addCartItem(AddCartItemRequest request,Principal principal) {
+    @ResponseStatus(HttpStatus.CREATED)
+    public Cart addCartItem(@Valid @RequestBody AddCartItemRequest request, Principal principal) {
         String userId = principal.getName();
-        return cartService.addCartItem(request,userId);
+        return cartService.addCartItem(request, userId);
     }
 }

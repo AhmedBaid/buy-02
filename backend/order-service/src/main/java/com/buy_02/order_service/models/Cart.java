@@ -1,6 +1,7 @@
 package com.buy_02.order_service.models;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.data.annotation.CreatedDate;
@@ -16,12 +17,12 @@ import lombok.Setter;
 @Setter
 public class Cart {
 
-    @Id 
+    @Id
     private String id;
 
     private String userId;
 
-    private List<CartItem> items;
+    private List<CartItem> items = new ArrayList<>();
 
     @CreatedDate
     private Instant createdAt;
