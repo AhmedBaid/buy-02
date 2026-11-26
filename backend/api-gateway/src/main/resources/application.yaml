@@ -45,6 +45,11 @@ spring:
               filters:
                 - RewritePath=/v3/api-docs/media-service, /v3/api-docs
 
+            - id: order-service
+              uri: lb://${ORDER_SERVICE_NAME:order-service}
+              predicates:
+                - Path=/order/**,/cart/**,/address/**
+
 server:
   port: ${API_GATEWAY_PORT:8080}
 
