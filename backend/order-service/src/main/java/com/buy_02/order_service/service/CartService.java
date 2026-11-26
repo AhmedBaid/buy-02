@@ -55,4 +55,15 @@ public class CartService {
 
         return cartRepository.save(cart);
     }
+
+    public Cart getCartByUserId(String userId) {
+        Optional<Cart> optionalCart = cartRepository.findByUserId(userId);
+        if (optionalCart.isPresent()) {
+            return optionalCart.get();
+        } else {
+            Cart newCart = new Cart();
+            newCart.setUserId(userId);
+            return cartRepository.save(newCart);
+        }
+    }
 }
