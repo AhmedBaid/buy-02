@@ -4,6 +4,7 @@ import lombok.Getter;
 
 @Getter
 public class CartItem {
+    private String productId;
     private String name;
     private String description;
     private Double price;

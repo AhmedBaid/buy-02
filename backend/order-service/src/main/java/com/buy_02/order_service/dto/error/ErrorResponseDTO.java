@@ -1,4 +1,4 @@
-package com.buy_02.order_service.dto;
+package com.buy_02.order_service.dto.error;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

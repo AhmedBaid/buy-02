@@ -1,0 +1,27 @@
+package com.buy_02.order_service.controller;
+
+import java.security.Principal;
+
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.buy_02.order_service.dto.request.AddCartItemRequest;
+import com.buy_02.order_service.models.Cart;
+import com.buy_02.order_service.service.CartService;
+
+@RestController
+@RequestMapping("/cart")
+public class CartController {
+    private final CartService cartService;
+
+    public CartController(CartService cartService) {
+        this.cartService = cartService;
+    }
+
+    @PostMapping("/add")
+    public Cart addCartItem(AddCartItemRequest request,Principal principal) {
+        String userId = principal.getName();
+        return cartService.addCartItem(request,userId);
+    }
+}
