@@ -1,6 +1,9 @@
 spring:
   application:
     name: user-service
+  config:
+    import:
+      - optional:file:./.env[.properties]
   servlet:
     multipart:
       max-file-size: 2MB

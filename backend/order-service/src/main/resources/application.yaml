@@ -1,6 +1,9 @@
 spring:
   application:
     name: ${ORDER_SERVICE_NAME:order-service}
+  config:
+    import:
+      - optional:file:./.env[.properties]
   servlet:
     multipart:
       max-file-size: 2MB
