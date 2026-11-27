@@ -5,8 +5,11 @@ import java.security.Principal;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -35,6 +38,30 @@ public class CartController {
     @GetMapping("/my-cart")
     public Cart getCart(Principal principal) {
         String userId = principal.getName();
-        return cartService.getCartByUserId(userId);
+        return cartService.getMyCart(userId);
+    }
+
+    @PutMapping("/items/{productId}/increase")
+    public Cart updateCartItemUp(@PathVariable String productId, Principal principal) {
+        String userId = principal.getName();
+        return cartService.updateCartItemUp(productId, userId);
+    }
+
+    @PutMapping("/items/{productId}/decrease")
+    public Cart updateCartItemDown(@PathVariable String productId, Principal principal) {
+        String userId = principal.getName();
+        return cartService.updateCartItemDown(productId, userId);
+    }
+
+    @DeleteMapping("/remove/{productId}")
+    public void removeCartItem(@PathVariable String productId, Principal principal) {
+        String userId = principal.getName();
+        cartService.removeCartItem(productId, userId);
+    }
+
+    @DeleteMapping("/clear")
+    public void clearCart(Principal principal) {
+        String userId = principal.getName();
+        cartService.clearCart(userId);
     }
 }
