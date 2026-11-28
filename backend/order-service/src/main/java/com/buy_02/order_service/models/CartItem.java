@@ -9,8 +9,5 @@ import lombok.Setter;
 @AllArgsConstructor 
 public class CartItem {
     private String productId;
-    private String name;
-    private String description;
-    private Double price;
     private Long quantity;
 }

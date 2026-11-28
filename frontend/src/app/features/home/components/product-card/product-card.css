@@ -56,6 +56,15 @@
   opacity: 0.6;
 }
 
+.add-to-cart i {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 1.5rem;
+  color: #ff8a1f;
+  cursor: pointer;
+}
+
 .slide-arrow {
   position: absolute;
   top: 50%;

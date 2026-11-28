@@ -46,6 +46,15 @@ describe('ProductCardComponent', () => {
     expect(component.product.isMenuOpen).toBe(false);
   });
 
+  it('emits the selected product when adding it to the cart', () => {
+    const added: any[] = [];
+    component.addToCartRequested.subscribe((value) => added.push(value));
+
+    component.addToCart();
+
+    expect(added).toEqual([component.product]);
+  });
+
   it('renders image navigation and editable actions', () => {
     component.editable = true;
     fixture.detectChanges();
