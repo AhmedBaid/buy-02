@@ -17,7 +17,4 @@ public class AddCartItemRequest {
     @NotNull
     @Positive
     private Double price;
-    @NotNull
-    @Positive
-    private Long quantity;
 }

@@ -6,9 +6,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import com.buy_02.order_service.dto.response.ProductStockResponse;
 
-/**
- * Feign contract for the product-service stock endpoint.
- */
+// Feign client to communicate with the product-service to get the stock of a product
 @FeignClient(name = "product-service", path = "/products")
 public interface ProductApi {
 

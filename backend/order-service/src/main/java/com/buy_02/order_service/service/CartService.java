@@ -19,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class CartService {
     private final CartRepository cartRepository;
-    private final ProductClient productStockClient;
+    private final ProductClient productClient;
 
     // add a new item to the cart or update the quantity if it already exists
     public Cart addCartItem(AddCartItemRequest request, String userId) {
@@ -45,7 +45,7 @@ public class CartService {
 
         long newQuantity = existingItem != null
                 ? existingItem.getQuantity() + 1
-                : request.getQuantity();
+                : 1L;
 
         // Check the real stock from product-service before adding/updating quantity
         checkStock(request.getProductId(), newQuantity);
@@ -67,14 +67,31 @@ public class CartService {
     }
 
     // check stock availability for a product via product service
-    private void checkStock(String productId, Long requestedQuantity) {
-        Long availableStock = productStockClient.stock(productId);
+    // private void checkStock(String productId, Long requestedQuantity) {
+    // Long availableStock = productClient.stock(productId);
+    // if (availableStock == null) {
+    // throw new GlobalException("product stock not available",
+    // HttpStatus.BAD_REQUEST);
+    // }
+    // if (availableStock < requestedQuantity) {
+    // throw new GlobalException(
+    // "only " + availableStock + " items in stock, requested " + requestedQuantity,
+    // HttpStatus.BAD_REQUEST);
+    // }
+    // }
+    private void checkStock(String productId, long requestedQuantity) {
+        Long availableStock = productClient.stock(productId);
+        System.out.println("Available stock for product " + productId + ": " + availableStock);
+
         if (availableStock == null) {
-            throw new GlobalException("product stock not available", HttpStatus.BAD_REQUEST);
-        }
-        if (availableStock < requestedQuantity) {
             throw new GlobalException(
-                    "only " + availableStock + " items in stock, requested " + requestedQuantity,
+                    "Could not retrieve product stock or product does not exist",
+                    HttpStatus.SERVICE_UNAVAILABLE);
+        }
+
+        if (requestedQuantity > availableStock) {
+            throw new GlobalException(
+                    "Not enough stock available",
                     HttpStatus.BAD_REQUEST);
         }
     }
@@ -93,12 +110,9 @@ public class CartService {
 
     // increase the quantity of a specific item in the cart
     public Cart updateCartItemUp(String productId, String userId) {
-        Optional<Cart> optionalCart = cartRepository.findByUserId(userId);
-        if (!optionalCart.isPresent()) {
-            return cartRepository.save(new Cart());
-        }
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new GlobalException("cart not found", HttpStatus.BAD_REQUEST));
 
-        Cart cart = optionalCart.get();
         CartItem existingItem = null;
 
         for (CartItem item : cart.getItems()) {
@@ -121,12 +135,9 @@ public class CartService {
 
     // decrease the quantity of a specific item in the cart
     public Cart updateCartItemDown(String productId, String userId) {
-        Optional<Cart> optionalCart = cartRepository.findByUserId(userId);
-        if (!optionalCart.isPresent()) {
-            throw new GlobalException("cart not found for user", HttpStatus.BAD_REQUEST);
-        }
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new GlobalException("cart not found", HttpStatus.BAD_REQUEST));
 
-        Cart cart = optionalCart.get();
         CartItem existingItem = null;
 
         for (CartItem item : cart.getItems()) {
@@ -154,12 +165,9 @@ public class CartService {
 
     // delete a specific item from the cart
     public Cart removeCartItem(String productId, String userId) {
-        Optional<Cart> optionalCart = cartRepository.findByUserId(userId);
-        if (!optionalCart.isPresent()) {
-            throw new GlobalException("cart not found for user", HttpStatus.BAD_REQUEST);
-        }
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new GlobalException("cart not found", HttpStatus.BAD_REQUEST));
 
-        Cart cart = optionalCart.get();
         CartItem existingItem = null;
 
         for (CartItem item : cart.getItems()) {
@@ -178,11 +186,9 @@ public class CartService {
 
     // clear the cart for a specific user
     public void clearCart(String userId) {
-        Optional<Cart> optionalCart = cartRepository.findByUserId(userId);
-        if (optionalCart.isPresent()) {
-            Cart cart = optionalCart.get();
-            cart.getItems().clear();
-            cartRepository.save(cart);
-        }
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new GlobalException("cart not found", HttpStatus.BAD_REQUEST));
+        cart.getItems().clear();
+        cartRepository.save(cart);
     }
 }

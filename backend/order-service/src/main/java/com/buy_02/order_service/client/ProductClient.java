@@ -9,9 +9,7 @@ import com.buy_02.order_service.exception.GlobalException;
 import feign.FeignException;
 import lombok.extern.slf4j.Slf4j;
 
-/**
- * Talks to product-service to read the real stock of a product.
- */
+
 @Component
 @Slf4j
 public class ProductClient {
@@ -22,14 +20,11 @@ public class ProductClient {
         this.api = api;
     }
 
-    /**
-     * @return available quantity of the product
-     * @throws GlobalException when the product does not exist or product-service is unreachable
-     */
+    // Get the stock of a product from the product-service
     public Long stock(String productId) {
         try {
             ProductStockResponse response = api.stock(productId);
-            return response == null ? null : response.quantity();
+            return response == null ? null : response.getQuantity();
         } catch (FeignException.NotFound e) {
             throw new GlobalException("product not found", HttpStatus.NOT_FOUND);
         } catch (FeignException e) {
