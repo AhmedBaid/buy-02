@@ -1,9 +1,9 @@
 package com.buy_02.order_service.controller;
 
 import java.security.Principal;
+import java.util.List;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,9 +13,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.validation.Valid;
-
-import com.buy_02.order_service.dto.request.AddCartItemRequest;
+import com.buy_02.order_service.dto.response.CartItemResponse;
 import com.buy_02.order_service.models.Cart;
 import com.buy_02.order_service.service.CartService;
 
@@ -28,15 +26,15 @@ public class CartController {
         this.cartService = cartService;
     }
 
-    @PostMapping("/add")
+    @PostMapping("/add/item/{productId}")
     @ResponseStatus(HttpStatus.CREATED)
-    public Cart addCartItem(@Valid @RequestBody AddCartItemRequest request, Principal principal) {
+    public Cart addCartItem(@PathVariable String productId, Principal principal) {
         String userId = principal.getName();
-        return cartService.addCartItem(request, userId);
+        return cartService.addCartItem(productId, userId);
     }
 
     @GetMapping("/my-cart")
-    public Cart getCart(Principal principal) {
+    public List<CartItemResponse> getCart(Principal principal) {
         String userId = principal.getName();
         return cartService.getMyCart(userId);
     }

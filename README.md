@@ -115,6 +115,19 @@ Requirements: Docker with Compose and a local `.env` file containing the setting
 ```bash
 # Create .env locally; this repository does not include an .env.example.
 docker compose up -d --build
+
+# Run the Angular development server with live reload.
+cd frontend && npm ci && npm start
+```
+
+Open `http://localhost:4200`. During development, Angular proxies `/api/*` to
+the API gateway on `http://localhost:8080`, removing the `/api` prefix before
+forwarding. This keeps browser calls same-origin and avoids CORS issues.
+
+To run the containerized frontend instead, opt into its Compose profile:
+
+```bash
+docker compose --profile containerized-frontend up -d --build
 ```
 
 ### Development ports

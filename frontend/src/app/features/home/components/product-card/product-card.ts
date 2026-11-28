@@ -12,6 +12,7 @@ export class ProductCardComponent {
   @Input() editable = false;
   @Output() editRequested = new EventEmitter<ProductResponse>();
   @Output() deleteRequested = new EventEmitter<ProductResponse>();
+  @Output() addToCartRequested = new EventEmitter<ProductResponse>();
 
   nextMedia(): void {
     if (this.product.currentMediaIndex === undefined) this.product.currentMediaIndex = 0;
@@ -45,5 +46,9 @@ export class ProductCardComponent {
   requestDelete(): void {
     this.product.isMenuOpen = false;
     this.deleteRequested.emit(this.product);
+  }
+
+  addToCart(): void {
+    this.addToCartRequested.emit(this.product);
   }
 }

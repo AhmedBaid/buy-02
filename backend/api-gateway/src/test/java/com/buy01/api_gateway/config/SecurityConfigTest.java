@@ -27,7 +27,7 @@ class SecurityConfigTest {
                         .get("/products"));
         CorsConfiguration configuration = source.getCorsConfiguration(exchange);
 
-        assertEquals(List.of("https://localhost:4200", "https://localhost:8080"),
+        assertEquals(List.of("http://localhost:4200", "https://localhost:4200", "https://localhost:8080"),
                 configuration.getAllowedOrigins());
         assertEquals(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"),
                 configuration.getAllowedMethods());
