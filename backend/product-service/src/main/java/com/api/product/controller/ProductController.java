@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.api.product.dto.ProductRequest;
 import com.api.product.dto.ProductResponse;
+import com.api.product.dto.ProductStockResponse;
 import com.api.product.service.ProductService;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -56,6 +57,11 @@ public class ProductController {
     @GetMapping("/{id}/owner")
     public Map<String, String> owner(@PathVariable String id) {
         return Map.of("userId", service.ownerOf(id));
+    }
+
+    @GetMapping("/{id}/stock")
+    public ProductStockResponse stock(@PathVariable String id) {
+        return new ProductStockResponse(id, service.stock(id));
     }
 
     @SecurityRequirement(name = "bearerAuth")

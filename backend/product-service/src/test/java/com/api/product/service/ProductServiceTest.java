@@ -170,6 +170,20 @@ class ProductServiceTest {
         assertEquals("seller-1", service.ownerOf("product-1"));
     }
 
+    @Test
+    void stock_returnsCurrentQuantity() {
+        when(repository.findById("product-1")).thenReturn(Optional.of(product("product-1", "seller-1")));
+
+        assertEquals(3L, service.stock("product-1"));
+    }
+
+    @Test
+    void stock_throwsWhenProductDoesNotExist() {
+        when(repository.findById("missing")).thenReturn(Optional.empty());
+
+        assertThrows(ProductNotFoundException.class, () -> service.stock("missing"));
+    }
+
     private static Product product(String id, String userId) {
         var product = new Product();
         product.setId(id);

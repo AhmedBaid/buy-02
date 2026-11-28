@@ -1,6 +1,9 @@
 spring:
   application:
     name: ${PRODUCT_SERVICE_NAME:product-service}
+  config:
+    import:
+      - optional:file:../../.env[.properties]
   mongodb:
     uri: ${PRODUCT_MONGO_URI}
   data:

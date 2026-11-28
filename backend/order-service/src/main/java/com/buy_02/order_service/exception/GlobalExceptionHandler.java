@@ -1,4 +1,5 @@
 package com.buy_02.order_service.exception;
+
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -11,7 +12,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 
-import com.buy_02.order_service.dto.ErrorResponseDTO;
+import com.buy_02.order_service.dto.error.ErrorResponseDTO;
 
 import org.springframework.security.access.AccessDeniedException;
 
@@ -39,9 +40,8 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
     }
 
-    @ExceptionHandler(jakarta.persistence.EntityNotFoundException.class)
-    public ResponseEntity<ErrorResponseDTO> handleNotFound(jakarta.persistence.EntityNotFoundException ex,
-            WebRequest request) {
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ErrorResponseDTO> handleNotFound(ResourceNotFoundException ex, WebRequest request) {
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request);
     }
 

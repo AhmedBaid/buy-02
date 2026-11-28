@@ -60,6 +60,11 @@ public class ProductService {
         return find(id).getUserId();
     }
 
+    /** Current available stock of a product. */
+    public Long stock(String id) {
+        return find(id).getQuantity();
+    }
+
     private Product find(String id) {
         return repo.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
     }

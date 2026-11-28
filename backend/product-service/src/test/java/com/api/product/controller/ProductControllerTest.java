@@ -77,6 +77,17 @@ class ProductControllerTest {
     }
 
     @Test
+    void stock_returnsProductQuantity() {
+        when(service.stock("product-1")).thenReturn(3L);
+
+        var result = controller.stock("product-1");
+
+        assertEquals("product-1", result.id());
+        assertEquals(3L, result.quantity());
+        verify(service).stock("product-1");
+    }
+
+    @Test
     void create_delegatesRequestAndAuthenticatedUser() {
         var request = request();
         var expected = productResponse("product-1", "seller-1");

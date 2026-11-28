@@ -187,9 +187,10 @@ services:
       AUTH_USER_ROLE_HEADER: ${AUTH_USER_ROLE_HEADER}
       secret_key: ${secret_key}
       ORDER_MONGO_HOST: ${ORDER_MONGO_HOST}
-      ORDER_MONGO_USERNAME: ${ORDER_MONGO_USERNAME}
-      ORDER_MONGO_PASSWORD: ${ORDER_MONGO_PASSWORD}
+      ORDER_MONGO_USERNAME: ${ORDER_MONGO_ROOT_USERNAME}
+      ORDER_MONGO_PASSWORD: ${ORDER_MONGO_ROOT_PASSWORD}
       ORDER_MONGO_DATABASE: ${ORDER_MONGO_DATABASE}
+      ORDER_MONGO_URI: ${ORDER_MONGO_URI}
       EUREKA_URL: ${EUREKA_URL}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
@@ -235,4 +236,5 @@ volumes:
   user-mongo_data:
   product_mongo_data:
   media_mongo_data:
+  order_mongo_data:
   minio_data:

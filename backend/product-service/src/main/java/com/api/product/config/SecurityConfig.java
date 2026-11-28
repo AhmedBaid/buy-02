@@ -37,6 +37,7 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET, "/products/me").hasRole(Role.SELLER.name())
 						.requestMatchers(HttpMethod.GET, "/products", "/products/*").permitAll()
 						.requestMatchers(HttpMethod.GET, "/products/*/owner").permitAll()
+						.requestMatchers(HttpMethod.GET, "/products/*/stock").permitAll()
 						.requestMatchers(HttpMethod.POST, "/products").hasRole(Role.SELLER.name())
 						.requestMatchers(HttpMethod.PUT, "/products/*").hasRole(Role.SELLER.name())
 						.requestMatchers(HttpMethod.DELETE, "/products/*").hasRole(Role.SELLER.name())

@@ -1,11 +1,9 @@
 spring:
   application:
     name: api-gateway
-
   config:
     import:
-      - optional:file:../.env[.properties]
-
+      - optional:file:../../.env[.properties]
   cloud:
     gateway:
       server:
@@ -21,20 +19,19 @@ spring:
               predicates:
                 - Path=/v3/api-docs/user-service
               filters:
-              - RewritePath=/v3/api-docs/user-service, /v3/api-docs
-
+                - RewritePath=/v3/api-docs/user-service, /v3/api-docs
 
             - id: product-service
               uri: lb://${PRODUCT_SERVICE_NAME:product-service}
               predicates:
                 - Path=/products/**
-            
+
             - id: product-service-docs
               uri: lb://${PRODUCT_SERVICE_NAME:product-service}
               predicates:
                 - Path=/v3/api-docs/product-service
               filters:
-              - RewritePath=/v3/api-docs/product-service, /v3/api-docs
+                - RewritePath=/v3/api-docs/product-service, /v3/api-docs
 
             - id: media-service
               uri: lb://${MEDIA_SERVICE_NAME:media-service}
@@ -48,6 +45,10 @@ spring:
               filters:
                 - RewritePath=/v3/api-docs/media-service, /v3/api-docs
 
+            - id: order-service
+              uri: lb://${ORDER_SERVICE_NAME:order-service}
+              predicates:
+                - Path=/order/**,/cart/**,/address/**
 
 server:
   port: ${API_GATEWAY_PORT:8080}
