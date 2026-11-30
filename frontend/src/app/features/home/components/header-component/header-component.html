@@ -76,6 +76,14 @@
           </svg>
           <span>Home</span>
         </a>
+        @if (user()?.role === 'CLIENT') {
+        <a routerLink="/cart" (click)="closeMenu()" [class.bg-orange-50]="isActive('/cart')"
+          [class.text-brand-orange]="isActive('/cart')" [class.text-brand-gray]="!isActive('/cart')"
+          class="flex items-center space-x-3 px-4 py-3 rounded-xl font-medium transition-colors hover:bg-gray-50 hover:text-brand-dark">
+          <i class="fa-solid fa-cart-shopping w-5 h-5"></i>
+          <span>My Cart</span>
+        </a>
+        }
         <a routerLink="/products" (click)="closeMenu()" [class.bg-orange-50]="isActive('/products')"
           [class.text-brand-orange]="isActive('/products')" [class.text-brand-gray]="!isActive('/products')"
           class="flex items-center space-x-3 px-4 py-3 rounded-xl font-medium transition-colors hover:bg-gray-50 hover:text-brand-dark">

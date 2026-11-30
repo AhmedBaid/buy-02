@@ -4,6 +4,7 @@ import java.security.Principal;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +19,7 @@ import com.buy_02.order_service.models.Cart;
 import com.buy_02.order_service.service.CartService;
 
 @RestController
+@PreAuthorize("hasRole('CLIENT')")
 @RequestMapping("/cart")
 public class CartController {
     private final CartService cartService;

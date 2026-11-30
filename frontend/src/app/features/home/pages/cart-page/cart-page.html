@@ -1,1 +1,88 @@
-<div>cart user</div>
+<main class="cart-page">
+  <div class="cart-layout">
+    <section aria-labelledby="cart-title">
+      <header class="cart-head">
+        <div class="combine">
+          <input title="select all" type="checkbox" class="check" checked>
+          <h1 id="cart-title">Your cart</h1>
+        </div>
+        <div class="actions">
+          <button class="clear-cart" type="button">
+            <i class="fa-solid fa-trash"></i>
+            Clear cart
+          </button>
+        </div>
+      </header>
+
+      <ul class="items">
+        <li class="item">
+          <input type="checkbox" class="check" checked aria-label="Select Eden Patton">
+          <div class="thumb"><img src="/media/images/6b0d61f9585f37516985f7f4" alt="Eden Patton"></div>
+          <div class="info">
+            <h2>Eden Patton</h2>
+            <span class="price">518.00 MAD</span>
+            <p class="desc">Sint tempor aute modi est culpa soluta</p>
+            <span class="unit">259.00 MAD each</span>
+            <div class="actions">
+              <div class="qty" role="group" aria-label="Quantity">
+                <button type="button" aria-label="Decrease">-</button>
+                <output>2</output>
+                <button type="button" aria-label="Increase">+</button>
+              </div>
+              <button title="remove" class="remove" type="button"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+          </div>
+        </li>
+
+        <li class="item">
+          <input type="checkbox" class="check" checked aria-label="Select Noah Bowers">
+          <div class="thumb"><img src="no-product-image.png" alt="No product image"></div>
+          <div class="info">
+            <h2>Noah Bowers</h2>
+            <span class="price">832.00 MAD</span>
+            <p class="desc">Velit proident illo atque dolores officia voluptatibus id molestiae nemo qui rerum aut
+              dolorem omnis</p>
+            <span class="unit">832.00 MAD each</span>
+            <div class="actions">
+              <div class="qty" role="group" aria-label="Quantity">
+                <button type="button" aria-label="Decrease">-</button>
+                <output>1</output>
+                <button type="button" aria-label="Increase">+</button>
+              </div>
+              <button title="remove" class="remove" type="button"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <aside class="summary" aria-labelledby="sum-title">
+      <h2 id="sum-title">Order summary</h2>
+      <dl class="rows">
+        <div>
+          <dt>Items</dt>
+          <dd>3</dd>
+        </div>
+        <div>
+          <dt>Subtotal</dt>
+          <dd>1350.00 MAD</dd>
+        </div>
+        <div>
+          <dt>Estimated delivery</dt>
+          <dd>after 5 days</dd>
+        </div>
+        <div>
+          <dt>Payment</dt>
+          <dd class="neg">Cash On Delivery</dd>
+        </div>
+        <div>
+          <dt>Taxes</dt>
+          <dd>0.00 MAD</dd>
+        </div>
+      </dl>
+      <div class="total"><span>Total</span><strong>1365.00 MAD</strong></div>
+
+      <button class="btn btn-primary" type="button">Checkout</button>
+    </aside>
+  </div>
+</main>
