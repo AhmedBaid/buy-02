@@ -70,7 +70,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponseDTO> handleForbidden(AccessDeniedException ex, WebRequest request) {
-        return buildResponse(HttpStatus.FORBIDDEN, "Access Denied", request);
+        return buildResponse(HttpStatus.FORBIDDEN, "You don't have permission to do this", request);
     }
 
     @ExceptionHandler(Exception.class)

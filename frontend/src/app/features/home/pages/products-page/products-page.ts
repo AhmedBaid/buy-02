@@ -26,11 +26,6 @@ export class ProductsPage extends PaginatedProductsPage {
   }
 
   addToCart(product: ProductResponse): void {
-    if (product.quantity < 1) {
-      this.toastService.show('This product is out of stock.', 'error', 3500);
-      return;
-    }
-
     this.cartService.addItem(product.id).subscribe({
       next: () => this.toastService.show(`${product.name} was added to your cart.`, 'success', 3500),
       error: (error) =>

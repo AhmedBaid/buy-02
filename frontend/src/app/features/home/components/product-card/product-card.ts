@@ -10,6 +10,7 @@ import { ProductResponse } from '../../../../core/shared/interfaces/Product';
 export class ProductCardComponent {
   @Input({ required: true }) product!: ProductResponse;
   @Input() editable = false;
+  @Input() showAddToCart = false;
   @Output() editRequested = new EventEmitter<ProductResponse>();
   @Output() deleteRequested = new EventEmitter<ProductResponse>();
   @Output() addToCartRequested = new EventEmitter<ProductResponse>();

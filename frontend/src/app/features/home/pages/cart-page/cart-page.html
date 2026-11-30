@@ -1,1 +1,76 @@
-<div>cart user</div>
+<main class="cart-page">
+  <div class="cart-layout">
+    <section aria-labelledby="cart-title">
+      <header class="cart-head">
+        <div class="combine">
+          <input title="select all" type="checkbox" class="check" [checked]="allSelected()" (change)="toggleAll()">
+          <h1 id="cart-title">Your cart</h1>
+        </div>
+        <div class="actions">
+          <button class="clear-cart" type="button" (click)="clear()" [disabled]="items().length === 0 || isClearing() || hasPendingItemUpdates()">
+            <i class="fa-solid fa-trash"></i>
+            {{ isClearing() ? 'Clearing…' : 'Clear cart' }}
+          </button>
+        </div>
+      </header>
+
+      @if (isLoading()) {
+        <p class="cart-state">Loading your cart…</p>
+      } @else if (items().length === 0) {
+        <p class="cart-state">Your cart is empty.</p>
+      }
+
+      <ul class="items">
+        @for (item of items(); track item.productId) {
+        <li class="item">
+          <input title="check" type="checkbox" class="check" [checked]="selectedProductIds().has(item.productId)" (change)="toggleItem(item.productId)" [attr.aria-label]="'Select ' + item.name">
+          <div class="thumb"><img title="product-image" [src]="imageUrl(item)" [alt]="item.name"></div>
+          <div class="info">
+            <h2>{{ item.name }}</h2>
+            <span class="price">{{ item.price * item.quantity }} MAD</span>
+            @if (item.description) { <p class="desc">{{ item.description }}</p> }
+            <span class="unit">{{ item.price }} MAD each</span>
+            <div class="actions">
+              <div class="qty" role="group" aria-label="Quantity">
+                <button type="button" aria-label="Decrease" (click)="decrease(item)" [disabled]="isClearing() || isUpdating(item.productId)">-</button>
+                <output>{{ item.quantity }}</output>
+                <button type="button" aria-label="Increase" (click)="increase(item)" [disabled]="isClearing() || isUpdating(item.productId)">+</button>
+              </div>
+              <button title="remove" class="remove" type="button" (click)="remove(item)" [disabled]="isClearing() || isUpdating(item.productId)"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+          </div>
+        </li>
+        }
+      </ul>
+    </section>
+
+    <aside class="summary" aria-labelledby="sum-title">
+      <h2 id="sum-title">Order summary</h2>
+      <dl class="rows">
+        <div>
+          <dt>Items</dt>
+          <dd>{{ selectedQuantity() }}</dd>
+        </div>
+        <div>
+          <dt>Subtotal</dt>
+          <dd>{{ subtotal()}} MAD</dd>
+        </div>
+        <div>
+          <dt>Estimated delivery</dt>
+          <dd>after 5 days</dd>
+        </div>
+        <div>
+          <dt>Payment</dt>
+          <dd class="neg">Cash On Delivery</dd>
+        </div>
+        <div>
+          <dt>Taxes</dt>
+          <dd>0.00 MAD</dd>
+        </div>
+      </dl>
+      <div class="total"><span>Total</span><strong>{{ subtotal() }} MAD</strong></div>
+
+      <button class="btn btn-primary" type="button" [disabled]="selectedItems().length === 0">Checkout</button>
+    </aside>
+  </div>
+</main>

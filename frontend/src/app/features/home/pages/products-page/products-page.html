@@ -3,7 +3,11 @@
 
   <div class="product-grid">
     @for (product of products(); track product.id) {
-      <app-product-card [product]="product" (addToCartRequested)="addToCart($event)" />
+      <app-product-card
+        [product]="product"
+        [showAddToCart]="true"
+        (addToCartRequested)="addToCart($event)"
+      />
     }
   </div>
 </section>
