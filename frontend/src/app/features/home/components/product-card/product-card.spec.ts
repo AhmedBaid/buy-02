@@ -55,6 +55,15 @@ describe('ProductCardComponent', () => {
     expect(added).toEqual([component.product]);
   });
 
+  it('shows the add-to-cart icon only when requested', () => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.add-to-cart')).toBeNull();
+
+    fixture.componentRef.setInput('showAddToCart', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.add-to-cart')).not.toBeNull();
+  });
+
   it('renders image navigation and editable actions', () => {
     component.editable = true;
     fixture.detectChanges();

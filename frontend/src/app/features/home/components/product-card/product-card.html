@@ -1,8 +1,10 @@
 <article class="product-card">
   <div class="product-media">
-    <button class="add-to-cart" type="button" title="Add to Cart" (click)="addToCart()">
-      <i class="fa-solid fa-cart-plus"></i>
-    </button>
+    @if (showAddToCart) {
+      <button class="add-to-cart" type="button" title="Add to Cart" (click)="addToCart()">
+        <i class="fa-solid fa-cart-plus"></i>
+      </button>
+    }
     @if (product.imageUrls && product.imageUrls.length > 0) {
       <div class="p-media-slider">
         @if (product.imageUrls.length > 1) {
