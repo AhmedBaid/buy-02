@@ -1,33 +1,3 @@
-:root {
-  --brand-orange: #ff6600;
-  --brand-orange-hover: #e65c00;
-  --bg-primary: #fff;
-  --bg-secondary: #f9fafb;
-  --bg-card: #fff;
-  --border-color: #e5e7eb;
-  --text-primary: #111827;
-  --text-secondary: #4b5563;
-  --surface-muted: #f3f4f6;
-  --surface-subtle: #f9fafb;
-  --border-subtle: #e5e7eb;
-  --danger: #dc2626;
-  --success: #16a34a;
-}
-
-.dark {
-  --brand-orange: #ff7711;
-  --brand-orange-hover: #ff8822;
-  --bg-primary: #0f172a;
-  --bg-secondary: #1e293b;
-  --bg-card: #1e293b;
-  --border-color: #334155;
-  --text-primary: #f9fafb;
-  --text-secondary: #9ca3af;
-  --surface-muted: #202c42;
-  --surface-subtle: #111a2b;
-  --border-subtle: #2a3850;
-}
-
 * {
   box-sizing: border-box;
   margin: 0
@@ -86,6 +56,7 @@ button {
 }
 
 .cart-layout {
+  width: 65%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
   gap: 32px;
@@ -176,6 +147,12 @@ button {
   overflow: auto;
   list-style: none;
   padding: 0
+}
+
+.cart-state {
+  padding: 32px 0;
+  color: var(--text-secondary);
+  text-align: center;
 }
 
 .items::-webkit-scrollbar {
@@ -270,6 +247,11 @@ button {
 
 .qty button:hover {
   color: var(--brand-orange)
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
 }
 
 .qty output {
