@@ -33,6 +33,7 @@ button {
   flex-direction: column;
   align-items: center;
   margin-top: 120px;
+  padding: 0 24px 48px;
 }
 
 .crumbs {
@@ -56,7 +57,7 @@ button {
 }
 
 .cart-layout {
-  width: 65%;
+  width: min(100%, 1180px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
   gap: 32px;
@@ -349,33 +350,118 @@ button:disabled {
 }
 
 
-@media (max-width:900px) {
+@media (max-width:1024px) {
   .cart-layout {
-    grid-template-columns: 1fr
+    max-width: 720px;
+    grid-template-columns: 1fr;
+    gap: 24px;
   }
 
   .summary {
-    position: static
+    position: static;
   }
 }
 
-@media (max-width:520px) {
+@media (max-width:640px) {
+  .cart-page {
+    margin-top: 80px;
+    padding: 0 16px 32px;
+  }
+
+  .cart-layout {
+    gap: 20px;
+  }
+
+  .cart-head h1 {
+    font-size: 24px;
+  }
+
+  .items {
+    max-height: none;
+    overflow: visible;
+  }
+
   .item {
-    grid-template-columns: 20px 80px 1fr;
-    gap: 12px
+    grid-template-columns: 20px 88px minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px 0;
   }
 
   .thumb {
-    width: 80px;
-    border-radius: 10px
+    width: 88px;
+    border-radius: 10px;
+  }
+
+  .info {
+    gap: 6px 10px;
   }
 
   .price {
-    font-size: 16px
+    font-size: 16px;
   }
 
   .cart-head {
     flex-wrap: wrap;
-    gap: 8px
+    gap: 8px;
+  }
+
+  .summary {
+    border-radius: 16px;
+    padding: 20px;
+  }
+}
+
+@media (max-width:440px) {
+  .item {
+    grid-template-columns: 20px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .item > .check {
+    grid-column: 1;
+    grid-row: 1;
+    margin-top: 2px;
+  }
+
+  .thumb,
+  .info {
+    grid-column: 2;
+  }
+
+  .thumb {
+    width: 100%;
+    aspect-ratio: 16 / 8;
+  }
+
+  .info {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .summary {
+    padding: 16px;
+  }
+
+  .total strong {
+    font-size: 20px;
+  }
+}
+
+@media (max-width:360px) {
+  .cart-page {
+    padding-inline: 12px;
+  }
+
+  .info {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .price {
+    grid-column: 1;
+    grid-row: auto;
+    text-align: left;
+  }
+
+  .actions {
+    margin-top: 4px;
   }
 }
