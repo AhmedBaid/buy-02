@@ -7,7 +7,7 @@ services:
       - sonarqube_extensions:/opt/sonarqube/extensions
       - sonarqube_logs:/opt/sonarqube/logs
     ports:
-      - "9000:9000"
+      - "9999:9000"
     restart: always
     networks:
       - jenkins-sonarqube
