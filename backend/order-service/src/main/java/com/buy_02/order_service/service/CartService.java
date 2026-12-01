@@ -1,5 +1,7 @@
 package com.buy_02.order_service.service;
 
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 
@@ -79,9 +81,29 @@ public class CartService {
     public List<CartItemResponse> getMyCart(String userId) {
         Cart cart = cartRepository.findByUserId(userId)
                 .orElseGet(Cart::new);
-        return cart.getItems().stream()
-                .map(this::toCartItemResponse)
-                .toList();
+        List<CartItemResponse> cartItems = new ArrayList<>();
+        Iterator<CartItem> items = cart.getItems().iterator();
+        boolean removedDeletedProduct = false;
+
+        while (items.hasNext()) {
+            CartItem item = items.next();
+            try {
+                cartItems.add(toCartItemResponse(item));
+            } catch (GlobalException ex) {
+                if (ex.getStatus() != HttpStatus.NOT_FOUND) {
+                    throw new GlobalException("Error retrieving product details", HttpStatus.SERVICE_UNAVAILABLE);
+                }
+
+                items.remove();
+                removedDeletedProduct = true;
+            }
+        }
+
+        if (removedDeletedProduct) {
+            cartRepository.save(cart);
+        }
+
+        return cartItems;
     }
 
     private CartItemResponse toCartItemResponse(CartItem item) {

@@ -11,7 +11,8 @@ export class ToastService {
     const newToast: Toast = { id, message, type };
 
     // Ajoute le toast à la liste
-    this.toasts.update(current => [...current, newToast]);
+    this.toasts.set([]);
+    this.toasts.set([newToast]);
 
     // Suppression automatique après le délai
     setTimeout(() => {
@@ -20,6 +21,6 @@ export class ToastService {
   }
 
   remove(id: number) {
-    this.toasts.update(current => current.filter(t => t.id !== id));
+    this.toasts.update((current) => current.filter((t) => t.id !== id));
   }
 }

@@ -15,7 +15,6 @@ import lombok.Getter;
 @Document(collection = "order")
 @Getter
 public class Order {
-
     @Id
     private String id;
 
@@ -27,7 +26,7 @@ public class Order {
 
     private Double totalPrice;
 
-    private OrderStatus status;
+    private OrderStatus status = OrderStatus.PENDING;
 
     private Address shippingAddress;
 
