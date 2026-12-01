@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { API_URL } from '../const/variables';
+import { API_URL } from '../../const/variables';
 
 export interface Address {
   id: string;

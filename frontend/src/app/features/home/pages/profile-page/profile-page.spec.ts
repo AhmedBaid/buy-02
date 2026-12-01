@@ -6,7 +6,7 @@ import { ProfilePage } from './profile-page';
 import { UserService } from '../../../../core/services/user-service/user.service';
 import { MediaService } from '../../../../core/services/media-service/media.service';
 import { ToastService } from '../../../../core/services/toast-service/toast.service';
-import { AddressService } from '../../../../core/services/address-service';
+import { AddressService } from '../../../../core/services/adresse-service/address.service';
 
 describe('ProfilePage', () => {
   let component: ProfilePage;

@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { finalize } from 'rxjs';
-import { Address, AddressService } from '../../../../core/services/address-service';
+import { Address, AddressService } from '../../../../core/services/adresse-service/address.service';
 import { ToastService } from '../../../../core/services/toast-service/toast.service';
 
 @Component({
