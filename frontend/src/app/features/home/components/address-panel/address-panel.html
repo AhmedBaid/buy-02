@@ -5,10 +5,16 @@
       <h2 id="addresses-title">Saved addresses</h2>
       <p>Choose from the delivery addresses connected to your account.</p>
     </div>
-    <button type="button" class="refresh-button" (click)="loadAddresses()" [disabled]="isLoading()">
-      <i class="fa-solid fa-rotate-right" [class.spin]="isLoading()"></i>
-      Refresh
-    </button>
+    <div class="header-actions">
+      <button type="button" class="add-button" (click)="openAddForm()">
+        <i class="fa-solid fa-plus"></i>
+        Add address
+      </button>
+      <button type="button" class="refresh-button" (click)="loadAddresses()" [disabled]="isLoading()" title="Refresh addresses">
+        <i class="fa-solid fa-rotate-right" [class.spin]="isLoading()"></i>
+        <span>Refresh</span>
+      </button>
+    </div>
   </header>
 
   @if (isLoading()) {
@@ -20,7 +26,7 @@
   <div class="state-card empty-state">
     <span class="state-icon"><i class="fa-regular fa-map"></i></span>
     <h3>No saved addresses yet</h3>
-    <p>Your delivery addresses will appear here once you add one during checkout.</p>
+    <p>Add a delivery address to use it at checkout.</p>
   </div>
   } @else {
   <div class="address-grid">
@@ -28,16 +34,98 @@
     <article class="address-card">
       <div class="address-marker"><i class="fa-solid fa-location-dot"></i></div>
       <div class="address-content">
-        <h3>{{ address.fullName }}</h3>
-        <p class="address-lines">
-          {{ address.street }}<br>
-          {{ address.city }}{{ address.postalCode ? ', ' + address.postalCode : '' }}<br>
-          {{ address.country }}
-        </p>
-        <a class="phone" [href]="'tel:' + address.phone"><i class="fa-solid fa-phone"></i>{{ address.phone }}</a>
+        <span class="address-number">Saved delivery address</span>
+        <h3>Address {{ $index + 1 }}</h3>
+      </div>
+      <div class="card-actions" aria-label="Address actions">
+        <button type="button" class="icon-button" title="View address details" aria-label="View address details" (click)="viewingAddress.set(address)">
+          <i class="fa-regular fa-eye"></i>
+        </button>
+        <button type="button" class="icon-button" title="Edit address" aria-label="Edit address" (click)="openEditForm(address)">
+          <i class="fa-regular fa-pen-to-square"></i>
+        </button>
+        <button type="button" class="icon-button delete-action" title="Delete address" aria-label="Delete address" (click)="confirmDelete(address)">
+          <i class="fa-regular fa-trash-can"></i>
+        </button>
       </div>
     </article>
     }
   </div>
   }
 </section>
+
+@if (viewingAddress(); as address) {
+<div class="dialog-overlay" (click)="viewingAddress.set(null)">
+  <section class="dialog details-dialog" role="dialog" aria-modal="true" aria-labelledby="address-details-title" (click)="$event.stopPropagation()">
+    <button type="button" class="dialog-close" (click)="viewingAddress.set(null)" aria-label="Close address details"><i class="fa-solid fa-xmark"></i></button>
+    <div class="dialog-icon"><i class="fa-solid fa-location-dot"></i></div>
+    <span class="eyebrow">Delivery address</span>
+    <h2 id="address-details-title">{{ address.fullName }}</h2>
+    <dl class="address-details">
+      <div><dt>Street</dt><dd>{{ address.street }}</dd></div>
+      <div><dt>City</dt><dd>{{ address.city }}</dd></div>
+      <div><dt>Postal code</dt><dd>{{ address.postalCode }}</dd></div>
+      <div><dt>Country</dt><dd>{{ address.country }}</dd></div>
+      <div><dt>Phone</dt><dd class="phone">{{ address.phone }}</dd></div>
+    </dl>
+  </section>
+</div>
+}
+
+@if (isFormOpen()) {
+<div class="dialog-overlay" (click)="closeForm()">
+  <section class="dialog form-dialog" role="dialog" aria-modal="true" [attr.aria-labelledby]="editingAddress() ? 'edit-address-title' : 'add-address-title'" (click)="$event.stopPropagation()">
+    <header class="dialog-heading">
+      <div>
+        <span class="eyebrow">{{ editingAddress() ? 'Update delivery details' : 'New delivery address' }}</span>
+        <h2 [id]="editingAddress() ? 'edit-address-title' : 'add-address-title'">{{ editingAddress() ? 'Edit address' : 'Add address' }}</h2>
+      </div>
+      <button type="button" class="dialog-close" (click)="closeForm()" [disabled]="isSaving()" aria-label="Close address form"><i class="fa-solid fa-xmark"></i></button>
+    </header>
+    <form [formGroup]="addressForm" (ngSubmit)="saveAddress()" class="address-form">
+      <label>Full name
+        <input type="text" formControlName="fullName" maxlength="20" autocomplete="name" placeholder="Full name">
+        @if (addressForm.controls.fullName.touched && addressForm.controls.fullName.invalid) { <small>Enter a name up to 20 characters.</small> }
+      </label>
+      <label>Phone number
+        <input type="tel" formControlName="phone" maxlength="20" autocomplete="tel" placeholder="+212 6 00 00 00 00">
+        @if (addressForm.controls.phone.touched && addressForm.controls.phone.invalid) { <small>Enter a valid phone number.</small> }
+      </label>
+      <label class="form-full">Street address
+        <input type="text" formControlName="street" maxlength="40" autocomplete="street-address" placeholder="Street and building number">
+        @if (addressForm.controls.street.touched && addressForm.controls.street.invalid) { <small>Enter a street up to 40 characters.</small> }
+      </label>
+      <label>City
+        <input type="text" formControlName="city" maxlength="40" autocomplete="address-level2" placeholder="City">
+        @if (addressForm.controls.city.touched && addressForm.controls.city.invalid) { <small>Enter a city up to 40 characters.</small> }
+      </label>
+      <label>Postal code
+        <input type="text" inputmode="numeric" formControlName="postalCode" maxlength="10" autocomplete="postal-code" placeholder="Postal code">
+        @if (addressForm.controls.postalCode.touched && addressForm.controls.postalCode.invalid) { <small>Enter up to 10 digits.</small> }
+      </label>
+      <label class="form-full">Country
+        <input type="text" formControlName="country" maxlength="30" autocomplete="country-name" placeholder="Country">
+        @if (addressForm.controls.country.touched && addressForm.controls.country.invalid) { <small>Enter a country up to 30 characters.</small> }
+      </label>
+      <footer class="form-actions form-full">
+        <button type="button" class="secondary-button" (click)="closeForm()" [disabled]="isSaving()">Cancel</button>
+        <button type="submit" class="add-button" [disabled]="isSaving()">{{ isSaving() ? 'Saving…' : editingAddress() ? 'Save changes' : 'Add address' }}</button>
+      </footer>
+    </form>
+  </section>
+</div>
+}
+
+@if (deletingAddress(); as address) {
+<div class="dialog-overlay" (click)="cancelDelete()">
+  <section class="dialog delete-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-address-title" (click)="$event.stopPropagation()">
+    <div class="delete-icon"><i class="fa-regular fa-trash-can"></i></div>
+    <h2 id="delete-address-title">Delete this address?</h2>
+    <p>Address {{ addresses().indexOf(address) + 1 }} will be permanently removed.</p>
+    <div class="form-actions">
+      <button type="button" class="secondary-button" (click)="cancelDelete()" [disabled]="isDeleting()">Cancel</button>
+      <button type="button" class="delete-button" (click)="deleteAddress()" [disabled]="isDeleting()">{{ isDeleting() ? 'Deleting…' : 'Delete address' }}</button>
+    </div>
+  </section>
+</div>
+}

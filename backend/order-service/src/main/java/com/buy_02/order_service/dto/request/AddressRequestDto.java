@@ -1,8 +1,10 @@
 package com.buy_02.order_service.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Digits;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -26,8 +28,8 @@ public class AddressRequestDto {
     @Size(max = 40, message = "City must not exceed 40 characters")
     private String city;
 
-    @NotBlank(message = "Postal code is required")
-    @Size(max = 10, message = "Postal code must not exceed 10 characters")
+    @NotNull(message = "Postal code is required")
+    @Digits(integer = 10, fraction = 0, message = "Postal code must not exceed 10 digits")
     private Long postalCode;
 
     @NotBlank(message = "Country is required")
