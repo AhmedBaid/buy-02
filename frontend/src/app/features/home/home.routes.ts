@@ -17,7 +17,7 @@ export const routes: Routes = [
     path: 'profile',
     title: 'profile',
     component: ProfilePage,
-    canActivate: [authGuard, sellerGuard],
+    canActivate: [authGuard],
   },
   {
     path: 'dashboard',
