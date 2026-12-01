@@ -79,8 +79,7 @@ public class CartService {
 
     // get the items of my cart
     public List<CartItemResponse> getMyCart(String userId) {
-        Cart cart = cartRepository.findByUserId(userId)
-                .orElseGet(Cart::new);
+        Cart cart = cartRepository.findByUserId(userId).orElseGet(Cart::new);
         List<CartItemResponse> cartItems = new ArrayList<>();
         Iterator<CartItem> items = cart.getItems().iterator();
         boolean removedDeletedProduct = false;
@@ -119,8 +118,7 @@ public class CartService {
 
     // increase the quantity of a specific item in the cart
     public Cart updateCartItemUp(String productId, String userId) {
-        Cart cart = cartRepository.findByUserId(userId)
-                .orElseThrow(() -> new GlobalException("cart not found", HttpStatus.BAD_REQUEST));
+        Cart cart = getCart(userId);
 
         CartItem existingItem = null;
 
@@ -144,8 +142,7 @@ public class CartService {
 
     // decrease the quantity of a specific item in the cart
     public Cart updateCartItemDown(String productId, String userId) {
-        Cart cart = cartRepository.findByUserId(userId)
-                .orElseThrow(() -> new GlobalException("cart not found", HttpStatus.BAD_REQUEST));
+        Cart cart = getCart(userId);
 
         CartItem existingItem = null;
 
@@ -172,8 +169,7 @@ public class CartService {
 
     // delete a specific item from the cart
     public Cart removeCartItem(String productId, String userId) {
-        Cart cart = cartRepository.findByUserId(userId)
-                .orElseThrow(() -> new GlobalException("cart not found", HttpStatus.BAD_REQUEST));
+        Cart cart = getCart(userId);
 
         CartItem existingItem = null;
 
@@ -193,9 +189,13 @@ public class CartService {
 
     // clear the cart for a specific user
     public void clearCart(String userId) {
-        Cart cart = cartRepository.findByUserId(userId)
-                .orElseThrow(() -> new GlobalException("cart not found", HttpStatus.BAD_REQUEST));
+        Cart cart = getCart(userId);
         cart.getItems().clear();
         cartRepository.save(cart);
+    }
+
+    public Cart getCart(String userId) {
+        return cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new GlobalException("cart not found", HttpStatus.BAD_REQUEST));
     }
 }
