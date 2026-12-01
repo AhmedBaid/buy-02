@@ -1,6 +1,7 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { API_URL } from '../../../../core/const/variables';
 import { ProductResponse } from '../../../../core/shared/interfaces/Product';
+import { UserService } from '../../../../core/services/user-service/user.service';
 
 @Component({
   selector: 'app-product-card',
@@ -14,6 +15,7 @@ export class ProductCardComponent {
   @Output() editRequested = new EventEmitter<ProductResponse>();
   @Output() deleteRequested = new EventEmitter<ProductResponse>();
   @Output() addToCartRequested = new EventEmitter<ProductResponse>();
+  userService = inject(UserService);
 
   nextMedia(): void {
     if (this.product.currentMediaIndex === undefined) this.product.currentMediaIndex = 0;

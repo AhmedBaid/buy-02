@@ -7,9 +7,12 @@ import { ValidImage, VerifySize } from '../../../../core/utils/utils';
 import { API_URL } from '../../../../core/const/variables';
 import { DashboardPage } from '../dashboard-page/dashboard-page';
 import { ToastService } from '../../../../core/services/toast-service/toast.service';
+import { AddressPanelComponent } from '../../components/address-panel/address-panel';
+
+type ProfileTab = 'products' | 'order-management' | 'sales-analytics' | 'addresses' | 'order-tracking' | 'customer-analytics';
 
 @Component({
-  imports: [CommonModule, ReactiveFormsModule, DashboardPage],
+  imports: [CommonModule, ReactiveFormsModule, DashboardPage, AddressPanelComponent],
   selector: 'app-profile-page',
   styleUrl: './profile-page.css',
   templateUrl: './profile-page.html',
@@ -20,6 +23,9 @@ export class ProfilePage implements OnDestroy {
 
   }
   userService = inject(UserService)
+  readonly activeTab = signal<ProfileTab>(
+    this.userService.currentUser()?.role === 'SELLER' ? 'products' : 'addresses',
+  );
   newAvatarUrl = signal<string | undefined | null>(this.userService.currentUser()?.avatar);
   mediaService = inject(MediaService)
   toastService = inject(ToastService)
@@ -31,6 +37,14 @@ export class ProfilePage implements OnDestroy {
 
   get media() {
     return this.createForm.get('media');
+  }
+
+  get isSeller(): boolean {
+    return this.userService.currentUser()?.role === 'SELLER';
+  }
+
+  selectTab(tab: ProfileTab): void {
+    this.activeTab.set(tab);
   }
 
   getAvatarUrl(): string {

@@ -1,0 +1,43 @@
+<section class="addresses-panel" aria-labelledby="addresses-title">
+  <header class="panel-header">
+    <div>
+      <span class="eyebrow"><i class="fa-solid fa-location-dot"></i> Delivery details</span>
+      <h2 id="addresses-title">Saved addresses</h2>
+      <p>Choose from the delivery addresses connected to your account.</p>
+    </div>
+    <button type="button" class="refresh-button" (click)="loadAddresses()" [disabled]="isLoading()">
+      <i class="fa-solid fa-rotate-right" [class.spin]="isLoading()"></i>
+      Refresh
+    </button>
+  </header>
+
+  @if (isLoading()) {
+  <div class="state-card" role="status">
+    <span class="loader" aria-hidden="true"></span>
+    Loading your addresses…
+  </div>
+  } @else if (addresses().length === 0) {
+  <div class="state-card empty-state">
+    <span class="state-icon"><i class="fa-regular fa-map"></i></span>
+    <h3>No saved addresses yet</h3>
+    <p>Your delivery addresses will appear here once you add one during checkout.</p>
+  </div>
+  } @else {
+  <div class="address-grid">
+    @for (address of addresses(); track address.id) {
+    <article class="address-card">
+      <div class="address-marker"><i class="fa-solid fa-location-dot"></i></div>
+      <div class="address-content">
+        <h3>{{ address.fullName }}</h3>
+        <p class="address-lines">
+          {{ address.street }}<br>
+          {{ address.city }}{{ address.postalCode ? ', ' + address.postalCode : '' }}<br>
+          {{ address.country }}
+        </p>
+        <a class="phone" [href]="'tel:' + address.phone"><i class="fa-solid fa-phone"></i>{{ address.phone }}</a>
+      </div>
+    </article>
+    }
+  </div>
+  }
+</section>

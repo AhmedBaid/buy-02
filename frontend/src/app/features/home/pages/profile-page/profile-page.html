@@ -1,6 +1,10 @@
-<div class="profile-section">
-  <div
-    class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8 flex flex-col items-center text-center transition-all hover:shadow-md first-sec">
+<main class="profile-section">
+  <section class="profile-card">
+    <div class="profile-card-header">
+      <span class="profile-kicker"><i class="fa-regular fa-id-badge"></i> Account</span>
+      <span class="role-badge">{{ isSeller ? 'Seller account' : 'Client account' }}</span>
+    </div>
+    <div class="avatar-area">
     <div class="flex items-center justify-center gap-3 mb-6 relative">
       <div class="relative group flex-shrink-0">
         <img title="Profile Image" [src]="getAvatarUrl()" [alt]="userService.currentUser()?.name || 'User avatar'"
@@ -60,19 +64,20 @@
     </div>
     }
     }
+    </div>
 
-    <h2 class="text-xl sm:text-2xl font-bold text-brand-dark tracking-tight mt-2">
+    <h1>
       {{ userService.currentUser()?.name }}
-    </h2>
+    </h1>
 
-    <p class="text-xs sm:text-sm text-brand-gray font-medium mt-1 uppercase tracking-wider">
+    <p class="profile-role">
       {{ userService.currentUser()?.role }}
     </p>
-    <p class="text-xs text-gray-400 mt-0.5">
+    <p class="profile-email">
       {{ userService.currentUser()?.email }}
     </p>
 
-    <div class="w-full h-px bg-gray-100 my-6"></div>
+    <div class="profile-divider"></div>
     @if (userService.currentUser()?.role === 'SELLER') {
     <form [formGroup]="createForm" class="w-full">
       @if (mediaService.mediaItems().length === 0) {
@@ -94,29 +99,57 @@
       }
     </form>
     }
-  </div>
-  @if (userService.currentUser()?.role === 'SELLER') {
-  <div class="options-seller">
-    <div>Products</div>
-    <div>Order Management</div>
-    <div>Sales Analytics</div>
-  </div>
-  } @else {
-  <div class="options-client">
-    <div>Addresses</div>
-    <div>Order Tracking</div>
-    <div>Customer Analytics</div>
-  </div>
-  }
-  @if (userService.currentUser()?.role === 'SELLER') {
-  <main class="lg:col-span-8 flex flex-col gap-6 second-sec">
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8">
-      <h3 class="text-lg font-semibold text-brand-dark mb-4">My Products</h3>
+  </section>
 
-      <div class="border-2 border-dashed border-gray-200 rounded-xl p-12 text-center text-gray-400">
-        <app-dashboard-page [showTitle]="false"></app-dashboard-page>
-      </div>
-    </div>
-  </main>
+  <nav class="profile-tabs" aria-label="Profile options" role="tablist">
+  @if (isSeller) {
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'products'"
+      [class.active]="activeTab() === 'products'" (click)="selectTab('products')">
+      <i class="fa-solid fa-box-open"></i><span>Products</span>
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'order-management'"
+      [class.active]="activeTab() === 'order-management'" (click)="selectTab('order-management')">
+      <i class="fa-solid fa-clipboard-list"></i><span>Order management</span>
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'sales-analytics'"
+      [class.active]="activeTab() === 'sales-analytics'" (click)="selectTab('sales-analytics')">
+      <i class="fa-solid fa-chart-line"></i><span>Sales analytics</span>
+    </button>
+  } @else {
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'addresses'"
+      [class.active]="activeTab() === 'addresses'" (click)="selectTab('addresses')">
+      <i class="fa-solid fa-location-dot"></i><span>Addresses</span>
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'order-tracking'"
+      [class.active]="activeTab() === 'order-tracking'" (click)="selectTab('order-tracking')">
+      <i class="fa-solid fa-truck-fast"></i><span>Order tracking</span>
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'customer-analytics'"
+      [class.active]="activeTab() === 'customer-analytics'" (click)="selectTab('customer-analytics')">
+      <i class="fa-solid fa-chart-pie"></i><span>Customer analytics</span>
+    </button>
   }
-</div>
+  </nav>
+
+  <section class="profile-workspace" role="tabpanel">
+  @if (isSeller && activeTab() === 'products') {
+    <header class="workspace-heading">
+      <div>
+        <span class="profile-kicker"><i class="fa-solid fa-store"></i> Store catalogue</span>
+        <h2>My products</h2>
+        <p>Manage the products currently listed in your shop.</p>
+      </div>
+    </header>
+    <app-dashboard-page [showTitle]="false" [embedded]="true"></app-dashboard-page>
+  } @else if (!isSeller && activeTab() === 'addresses') {
+    <app-address-panel></app-address-panel>
+  } @else {
+    <div class="in-progress">
+      <div class="progress-icon"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+      <span class="progress-label">In progress</span>
+      <h2>{{ activeTab() === 'order-management' ? 'Order management' : activeTab() === 'sales-analytics' ? 'Sales analytics' : activeTab() === 'order-tracking' ? 'Order tracking' : 'Customer analytics' }}</h2>
+      <p>We’re building this area to give you a clearer view of your account activity. Please check back soon.</p>
+    </div>
+  }
+  </section>
+</main>
