@@ -1,6 +1,7 @@
 package com.buy_02.order_service.service;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
@@ -16,13 +17,15 @@ import com.buy_02.order_service.models.Cart;
 import com.buy_02.order_service.models.CartItem;
 import com.buy_02.order_service.repository.CartRepository;
 
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class CartService {
     private final CartRepository cartRepository;
     private final ProductClient productClient;
+
+    public CartService(CartRepository cartRepository, ProductClient productClient) {
+        this.cartRepository = cartRepository;
+        this.productClient = productClient;
+    }
 
     // add a new item to the cart or update the quantity if it already exists
     public Cart addCartItem(String productId, String userId) {
@@ -197,5 +200,14 @@ public class CartService {
     public Cart getCart(String userId) {
         return cartRepository.findByUserId(userId)
                 .orElseThrow(() -> new GlobalException("cart not found", HttpStatus.BAD_REQUEST));
+    }
+
+    public void removeCartItems(String userId, Collection<String> productIds) {
+        Cart cart = getCart(userId);
+        boolean removed = cart.getItems().removeIf(item -> productIds.contains(item.getProductId()));
+
+        if (removed) {
+            cartRepository.save(cart);
+        }
     }
 }

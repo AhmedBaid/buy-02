@@ -11,9 +11,11 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import com.buy_02.order_service.enums.OrderStatus;
 
 import lombok.Getter;
+import lombok.Setter;
 
 @Document(collection = "order")
 @Getter
+@Setter
 public class Order {
     @Id
     private String id;
@@ -21,6 +23,9 @@ public class Order {
     private String userId;
 
     private String sellerId;
+
+    /** Links the seller-specific orders created by one checkout. */
+    private String orderGroupId;
 
     private List<OrderItem> items;
 

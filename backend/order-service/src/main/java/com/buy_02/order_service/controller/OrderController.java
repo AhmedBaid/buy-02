@@ -27,7 +27,7 @@ public class OrderController {
     }
 
     @PostMapping("/create")
-    public Order createOrder(@Valid @RequestBody OrderRequestDto orderRequestDto, Principal principal) {
+    public List<Order> createOrder(@Valid @RequestBody OrderRequestDto orderRequestDto, Principal principal) {
         String userId = principal.getName();
         return orderService.createOrder(orderRequestDto, userId);
     }
