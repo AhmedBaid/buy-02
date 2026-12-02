@@ -100,10 +100,6 @@ public class OrderService {
         return savedOrders;
     }
 
-    public List<Order> getOrders(String userId) {
-        return orderRepository.findAllByUserId(userId);
-    }
-
     private OrderItem toOrderItem(CartItem cartItem, ProductDetailsResponse product) {
         OrderItem item = new OrderItem();
         item.setProductId(cartItem.getProductId());
@@ -129,5 +125,20 @@ public class OrderService {
     }
 
     private record StockReduction(String productId, long quantity, String sellerId) {
+    }
+
+    // get orders for a seller
+    public List<Order> getSellerOrders(String userId) {
+        return orderRepository.findAllBySellerId(userId);
+    }
+
+    // get orders for a client
+    public List<List<Order>> getClientOrders(String userId) {
+        List<Order> orders = orderRepository.findAllByUserId(userId);
+        Map<String, List<Order>> groupedOrders = new LinkedHashMap<>();
+        for (Order order : orders) {
+            groupedOrders.computeIfAbsent(order.getOrderGroupId(), k -> new ArrayList<>()).add(order);
+        }
+        return new ArrayList<>(groupedOrders.values());
     }
 }

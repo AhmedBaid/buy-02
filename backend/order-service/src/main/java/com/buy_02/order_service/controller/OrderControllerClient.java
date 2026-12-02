@@ -19,22 +19,24 @@ import jakarta.validation.Valid;
 @RestController
 @PreAuthorize("hasRole('CLIENT')")
 @RequestMapping("/order")
-public class OrderController {
+public class OrderControllerClient {
     private final OrderService orderService;
 
-    public OrderController(OrderService orderService) {
+    public OrderControllerClient(OrderService orderService) {
         this.orderService = orderService;
     }
 
+    // create order
     @PostMapping("/create")
     public List<Order> createOrder(@Valid @RequestBody OrderRequestDto orderRequestDto, Principal principal) {
         String userId = principal.getName();
         return orderService.createOrder(orderRequestDto, userId);
     }
 
-    @GetMapping
-    public List<Order> getOrders(Principal principal) {
+    // get orders for a client
+    @GetMapping("/client")
+    public List<List<Order>> getClientOrders(Principal principal) {
         String userId = principal.getName();
-        return orderService.getOrders(userId);
+        return orderService.getClientOrders(userId);
     }
 }
