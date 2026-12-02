@@ -36,6 +36,7 @@ export class ProfilePage implements OnDestroy {
   readonly sellerOrders = signal<Order[]>([]);
   readonly isLoadingOrders = signal(false);
   readonly viewingOrder = signal<Order | null>(null);
+  readonly viewingShippingAddress = signal<ShippingAddress | null>(null);
 
   createForm = new FormGroup({
     media: new FormControl()
@@ -95,8 +96,14 @@ export class ProfilePage implements OnDestroy {
     return `${address.street}, ${address.city}, ${address.postalCode}, ${address.country}`;
   }
 
-  showOrderAction(): void {
-    this.toastService.show('This order page will be available soon.', 'info', 3500);
+  showOrderAction(action: 'track' | 'cancel' | 'redo' | 'manage'): void {
+    const label = {
+      track: 'Order tracking',
+      cancel: 'Order cancellation',
+      redo: 'Redo order',
+      manage: 'Order management',
+    }[action];
+    this.toastService.show(`${label} will be available soon.`, 'info', 3500);
   }
 
   private showOrdersError(error: any): void {
