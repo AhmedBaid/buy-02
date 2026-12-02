@@ -143,6 +143,77 @@
     <app-dashboard-page [showTitle]="false" [embedded]="true"></app-dashboard-page>
   } @else if (!isSeller && activeTab() === 'addresses') {
     <app-address-panel></app-address-panel>
+  } @else if ((isSeller && activeTab() === 'order-management') || (!isSeller && activeTab() === 'order-tracking')) {
+    <header class="workspace-heading orders-heading">
+      <div>
+        <span class="profile-kicker"><i class="fa-solid" [class.fa-clipboard-list]="isSeller" [class.fa-truck-fast]="!isSeller"></i> Orders</span>
+        <h2>{{ isSeller ? 'Order management' : 'Order tracking' }}</h2>
+        <p>{{ isSeller ? 'Review incoming orders from your customers.' : 'View your purchases and delivery details.' }}</p>
+      </div>
+      <button type="button" class="refresh-orders" (click)="loadOrders()" [disabled]="isLoadingOrders()">
+        <i class="fa-solid fa-rotate-right" [class.spin]="isLoadingOrders()"></i>
+        Refresh
+      </button>
+    </header>
+
+    @if (isLoadingOrders()) {
+      <div class="orders-state" role="status"><span class="orders-loader"></span>Loading your orders…</div>
+    } @else if (isSeller && sellerOrders().length === 0 || !isSeller && clientOrderGroups().length === 0) {
+      <div class="orders-state orders-empty">
+        <span class="orders-empty-icon"><i class="fa-solid fa-box-open"></i></span>
+        <h3>No orders yet</h3>
+        <p>{{ isSeller ? 'Orders from customers will appear here.' : 'Your completed purchases will appear here.' }}</p>
+      </div>
+    } @else if (isSeller) {
+      <div class="order-list">
+        @for (order of sellerOrders(); track order.id) {
+          <article class="order-card">
+            <div class="order-card-top">
+              <div>
+                <span class="order-reference">Order #{{ order.id.slice(0, 8) }}</span>
+                <span class="order-status">{{ order.status }}</span>
+              </div>
+              <button type="button" class="order-view" title="View order summary" aria-label="View order summary" (click)="viewingOrder.set(order)">
+                <i class="fa-regular fa-eye"></i>
+              </button>
+            </div>
+            <div class="order-summary-grid">
+              <span><i class="fa-solid fa-box"></i>{{ itemCount(order) }} items</span>
+              <strong>{{ order.totalPrice }} MAD</strong>
+            </div>
+            <p class="order-address"><i class="fa-solid fa-location-dot"></i>{{ shippingLine(order.shippingAddress) }}</p>
+            <button type="button" class="order-action" (click)="showOrderAction()">Manage order <i class="fa-solid fa-arrow-right"></i></button>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="order-groups">
+        @for (group of clientOrderGroups(); track group[0].orderGroupId) {
+          <article class="order-group-card">
+            <header class="order-group-header">
+              <div>
+                <span class="order-reference">Order group #{{ group[0].orderGroupId.slice(0, 8) }}</span>
+                <p>{{ group.length }} {{ group.length === 1 ? 'seller order' : 'seller orders' }} · {{ groupItemCount(group) }} items</p>
+              </div>
+              <strong>{{ groupTotal(group) }} MAD</strong>
+            </header>
+            <div class="sub-orders">
+              @for (order of group; track order.id) {
+                <article class="sub-order">
+                  <div>
+                    <span>Seller order #{{ order.id.slice(0, 8) }}</span>
+                    <small><i class="fa-solid fa-box"></i>{{ itemCount(order) }} items · {{ order.status }}</small>
+                  </div>
+                  <button type="button" class="order-view" title="View order summary" aria-label="View order summary" (click)="viewingOrder.set(order)"><i class="fa-regular fa-eye"></i></button>
+                </article>
+              }
+            </div>
+            <p class="order-address"><i class="fa-solid fa-location-dot"></i>{{ shippingLine(group[0].shippingAddress) }}</p>
+            <button type="button" class="order-action" (click)="showOrderAction()">Track order <i class="fa-solid fa-arrow-right"></i></button>
+          </article>
+        }
+      </div>
+    }
   } @else {
     <div class="in-progress">
       <div class="progress-icon"><i class="fa-solid fa-screwdriver-wrench"></i></div>
@@ -153,3 +224,19 @@
   }
   </section>
 </main>
+
+@if (viewingOrder(); as order) {
+<div class="order-dialog-overlay" (click)="viewingOrder.set(null)">
+  <section class="order-dialog" role="dialog" aria-modal="true" aria-labelledby="order-summary-title" (click)="$event.stopPropagation()">
+    <button type="button" class="order-dialog-close" (click)="viewingOrder.set(null)" aria-label="Close order summary"><i class="fa-solid fa-xmark"></i></button>
+    <span class="profile-kicker"><i class="fa-solid fa-receipt"></i> Order summary</span>
+    <h2 id="order-summary-title">Order #{{ order.id.slice(0, 8) }}</h2>
+    <div class="dialog-order-total"><span>Total price</span><strong>{{ order.totalPrice }} MAD</strong></div>
+    <dl class="order-details">
+      <div><dt>Items</dt><dd>{{ itemCount(order) }}</dd></div>
+      <div><dt>Status</dt><dd>{{ order.status }}</dd></div>
+      <div><dt>Shipping</dt><dd>{{ order.shippingAddress.fullName }}<br>{{ shippingLine(order.shippingAddress) }}<br>{{ order.shippingAddress.phone }}</dd></div>
+    </dl>
+  </section>
+</div>
+}

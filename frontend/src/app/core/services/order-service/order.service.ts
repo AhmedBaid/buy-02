@@ -13,6 +13,23 @@ export interface Order {
   orderGroupId: string;
   totalPrice: number;
   status: string;
+  items: OrderItem[];
+  shippingAddress: ShippingAddress;
+  createdAt?: string;
+}
+
+export interface OrderItem {
+  productId: string;
+  quantity: number;
+}
+
+export interface ShippingAddress {
+  fullName: string;
+  phone: string;
+  street: string;
+  city: string;
+  postalCode: number;
+  country: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -21,5 +38,13 @@ export class OrderService {
 
   createOrder(request: CreateOrderRequest): Observable<Order[]> {
     return this.http.post<Order[]>(`${API_URL}/order/create`, request);
+  }
+
+  getClientOrders(): Observable<Order[][]> {
+    return this.http.get<Order[][]>(`${API_URL}/order/client`);
+  }
+
+  getSellerOrders(): Observable<Order[]> {
+    return this.http.get<Order[]>(`${API_URL}/order/seller`);
   }
 }

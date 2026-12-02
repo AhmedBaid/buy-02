@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -26,5 +27,12 @@ public class OrderControllerSeller {
     public List<Order> getSellerOrders(Principal principal) {
         String userId = principal.getName();
         return orderService.getSellerOrders(userId);
+    }
+
+    // get a specific order for a seller
+    @GetMapping("/seller/{orderId}")
+    public Order getSellerOrder(Principal principal, @PathVariable String orderId) {
+        String userId = principal.getName();
+        return orderService.getSellerOrder(userId, orderId);
     }
 }

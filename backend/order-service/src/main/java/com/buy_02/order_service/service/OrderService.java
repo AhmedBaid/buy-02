@@ -137,8 +137,31 @@ public class OrderService {
         List<Order> orders = orderRepository.findAllByUserId(userId);
         Map<String, List<Order>> groupedOrders = new LinkedHashMap<>();
         for (Order order : orders) {
-            groupedOrders.computeIfAbsent(order.getOrderGroupId(), k -> new ArrayList<>()).add(order);
+            if (!groupedOrders.containsKey(order.getOrderGroupId())) {
+                groupedOrders.put(order.getOrderGroupId(), new ArrayList<>());
+            }
+            groupedOrders.get(order.getOrderGroupId()).add(order);
         }
         return new ArrayList<>(groupedOrders.values());
+    }
+
+    // get a specific order for a seller
+    public Order getSellerOrder(String userId, String orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new GlobalException("Order not found", HttpStatus.NOT_FOUND));
+        if (!order.getSellerId().equals(userId)) {
+            throw new GlobalException("Order does not belong to the seller", HttpStatus.FORBIDDEN);
+        }
+        return order;
+    }
+
+    // get a specific order for a client
+    public Order getClientOrder(String userId, String orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new GlobalException("Order not found", HttpStatus.NOT_FOUND));
+        if (!order.getUserId().equals(userId)) {
+            throw new GlobalException("Order does not belong to the client", HttpStatus.FORBIDDEN);
+        }
+        return order;
     }
 }

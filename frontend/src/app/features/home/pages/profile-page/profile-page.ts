@@ -1,4 +1,5 @@
 import { Component, inject, OnDestroy, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 import { UserService } from '../../../../core/services/user-service/user.service';
 import { CommonModule } from '@angular/common';
 import { MediaService } from '../../../../core/services/media-service/media.service';
@@ -8,6 +9,7 @@ import { API_URL } from '../../../../core/const/variables';
 import { DashboardPage } from '../dashboard-page/dashboard-page';
 import { ToastService } from '../../../../core/services/toast-service/toast.service';
 import { AddressPanelComponent } from '../../components/address-panel/address-panel';
+import { Order, OrderService, ShippingAddress } from '../../../../core/services/order-service/order.service';
 
 type ProfileTab = 'products' | 'order-management' | 'sales-analytics' | 'addresses' | 'order-tracking' | 'customer-analytics';
 
@@ -29,6 +31,11 @@ export class ProfilePage implements OnDestroy {
   newAvatarUrl = signal<string | undefined | null>(this.userService.currentUser()?.avatar);
   mediaService = inject(MediaService)
   toastService = inject(ToastService)
+  private readonly orderService = inject(OrderService);
+  readonly clientOrderGroups = signal<Order[][]>([]);
+  readonly sellerOrders = signal<Order[]>([]);
+  readonly isLoadingOrders = signal(false);
+  readonly viewingOrder = signal<Order | null>(null);
 
   createForm = new FormGroup({
     media: new FormControl()
@@ -45,6 +52,55 @@ export class ProfilePage implements OnDestroy {
 
   selectTab(tab: ProfileTab): void {
     this.activeTab.set(tab);
+    if (tab === 'order-management' || tab === 'order-tracking') {
+      this.loadOrders();
+    }
+  }
+
+  loadOrders(): void {
+    if (this.isLoadingOrders()) return;
+
+    this.isLoadingOrders.set(true);
+    if (this.isSeller) {
+      this.orderService.getSellerOrders().pipe(finalize(() => this.isLoadingOrders.set(false))).subscribe({
+        next: (orders) => {
+          this.sellerOrders.set(orders);
+        },
+        error: (error) => this.showOrdersError(error),
+      });
+      return;
+    }
+
+    this.orderService.getClientOrders().pipe(finalize(() => this.isLoadingOrders.set(false))).subscribe({
+      next: (orders) => {
+        this.clientOrderGroups.set(orders);
+      },
+      error: (error) => this.showOrdersError(error),
+    });
+  }
+
+  itemCount(order: Order): number {
+    return order.items?.reduce((count, item) => count + item.quantity, 0) ?? 0;
+  }
+
+  groupTotal(orders: Order[]): number {
+    return orders.reduce((total, order) => total + order.totalPrice, 0);
+  }
+
+  groupItemCount(orders: Order[]): number {
+    return orders.reduce((count, order) => count + this.itemCount(order), 0);
+  }
+
+  shippingLine(address: ShippingAddress): string {
+    return `${address.street}, ${address.city}, ${address.postalCode}, ${address.country}`;
+  }
+
+  showOrderAction(): void {
+    this.toastService.show('This order page will be available soon.', 'info', 3500);
+  }
+
+  private showOrdersError(error: any): void {
+    this.toastService.show(error.error?.message || 'Unable to load your orders.', 'error', 3500);
   }
 
   getAvatarUrl(): string {
