@@ -186,23 +186,22 @@ class ProductServiceTest {
     }
 
     @Test
-    void decreaseStock_atomicallySubtractsAvailableQuantity() {
+    void decreaseStock_subtractsAvailableQuantity() {
         var product = product("product-1", "seller-1");
-        product.setQuantity(1L);
-        when(repository.decrementStockIfAvailable("product-1", "seller-1", 2L, -2L)).thenReturn(1L);
+        product.setQuantity(3L);
         when(repository.findById("product-1")).thenReturn(Optional.of(product));
+        when(repository.save(product)).thenReturn(product);
 
         long remaining = service.decreaseStock("product-1", 2L, "seller-1");
 
         assertEquals(1L, remaining);
-        verify(repository).decrementStockIfAvailable("product-1", "seller-1", 2L, -2L);
+        verify(repository).save(product);
     }
 
     @Test
-    void decreaseStock_rejectsWhenConditionalUpdateFindsInsufficientStock() {
+    void decreaseStock_rejectsWhenStockIsInsufficient() {
         var product = product("product-1", "seller-1");
         product.setQuantity(1L);
-        when(repository.decrementStockIfAvailable("product-1", "seller-1", 2L, -2L)).thenReturn(0L);
         when(repository.findById("product-1")).thenReturn(Optional.of(product));
 
         assertThrows(InsufficientStockException.class,

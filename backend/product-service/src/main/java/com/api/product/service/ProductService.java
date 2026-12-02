@@ -66,27 +66,19 @@ public class ProductService {
         return find(id).getQuantity();
     }
 
-    /**
-     * Atomically subtracts stock when the product is owned by the requesting seller
-     * and enough units remain. The conditional update prevents concurrent orders
-     * from selling the same units twice.
-     */
+    /** Subtracts stock after confirming the product belongs to the seller. */
     public Long decreaseStock(String id, long requestedQuantity, String sellerId) {
         if (requestedQuantity <= 0) {
             throw new IllegalArgumentException("Stock reduction quantity must be positive");
         }
 
-        long updated = repo.decrementStockIfAvailable(id, sellerId, requestedQuantity, -requestedQuantity);
-        if (updated == 0) {
-            Product product = findOwned(id, sellerId);
-            if (product.getQuantity() < requestedQuantity) {
-                throw new InsufficientStockException(id);
-            }
-            
+        Product product = findOwned(id, sellerId);
+        if (product.getQuantity() < requestedQuantity) {
             throw new InsufficientStockException(id);
         }
 
-        return stock(id);
+        product.setQuantity(product.getQuantity() - requestedQuantity);
+        return repo.save(product).getQuantity();
     }
 
     private Product find(String id) {
