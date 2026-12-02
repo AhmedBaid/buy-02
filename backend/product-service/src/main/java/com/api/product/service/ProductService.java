@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import com.api.product.client.MediaClient;
 import com.api.product.dto.ProductRequest;
 import com.api.product.dto.ProductResponse;
+import com.api.product.exception.InsufficientStockException;
 import com.api.product.exception.ProductNotFoundException;
 import com.api.product.model.Product;
 import com.api.product.repository.ProductRepository;
@@ -63,6 +64,29 @@ public class ProductService {
     /** Current available stock of a product. */
     public Long stock(String id) {
         return find(id).getQuantity();
+    }
+
+    /**
+     * Atomically subtracts stock when the product is owned by the requesting seller
+     * and enough units remain. The conditional update prevents concurrent orders
+     * from selling the same units twice.
+     */
+    public Long decreaseStock(String id, long requestedQuantity, String sellerId) {
+        if (requestedQuantity <= 0) {
+            throw new IllegalArgumentException("Stock reduction quantity must be positive");
+        }
+
+        long updated = repo.decrementStockIfAvailable(id, sellerId, requestedQuantity, -requestedQuantity);
+        if (updated == 0) {
+            Product product = findOwned(id, sellerId);
+            if (product.getQuantity() < requestedQuantity) {
+                throw new InsufficientStockException(id);
+            }
+            
+            throw new InsufficientStockException(id);
+        }
+
+        return stock(id);
     }
 
     private Product find(String id) {

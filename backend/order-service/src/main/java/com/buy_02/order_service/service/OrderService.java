@@ -63,6 +63,7 @@ public class OrderService {
         }
 
         Map<String, List<OrderItem>> itemsBySeller = new LinkedHashMap<>();
+        List<StockReduction> stockReductions = new ArrayList<>();
         for (CartItem cartItem : cart.getItems()) {
             if (!selectedProductIds.contains(cartItem.getProductId())) {
                 continue;
@@ -75,8 +76,6 @@ public class OrderService {
                 throw new GlobalException("Product price or cart quantity is invalid", HttpStatus.BAD_REQUEST);
             }
 
-            checkStock(cartItem.getProductId(), cartItem.getQuantity());
-
             String sellerId = product.getUserId();
             if (!itemsBySeller.containsKey(sellerId)) {
                 itemsBySeller.put(sellerId, new ArrayList<>());
@@ -85,12 +84,16 @@ public class OrderService {
             OrderItem orderItem = toOrderItem(cartItem, product);
 
             itemsBySeller.get(sellerId).add(orderItem);
+            stockReductions.add(new StockReduction(cartItem.getProductId(), cartItem.getQuantity(), sellerId));
         }
 
         String orderGroupId = UUID.randomUUID().toString();
         List<Order> orders = itemsBySeller.entrySet().stream()
                 .map(entry -> buildOrder(userId, entry.getKey(), entry.getValue(), address, orderGroupId))
                 .toList();
+
+        stockReductions.forEach(reduction -> productClient.decreaseStock(
+                reduction.productId(), reduction.quantity(), reduction.sellerId()));
 
         List<Order> savedOrders = orderRepository.saveAll(orders);
         cartService.removeCartItems(userId, selectedProductIds);
@@ -99,22 +102,6 @@ public class OrderService {
 
     public List<Order> getOrders(String userId) {
         return orderRepository.findAllByUserId(userId);
-    }
-
-    private void checkStock(String productId, long requestedQuantity) {
-        Long availableStock = productClient.stock(productId);
-
-        if (availableStock == null) {
-            throw new GlobalException(
-                    "Could not retrieve product stock or product does not exist",
-                    HttpStatus.SERVICE_UNAVAILABLE);
-        }
-
-        if (requestedQuantity > availableStock) {
-            throw new GlobalException(
-                    "Not enough stock available",
-                    HttpStatus.BAD_REQUEST);
-        }
     }
 
     private OrderItem toOrderItem(CartItem cartItem, ProductDetailsResponse product) {
@@ -139,5 +126,8 @@ public class OrderService {
                 .sum());
         order.setShippingAddress(address);
         return order;
+    }
+
+    private record StockReduction(String productId, long quantity, String sellerId) {
     }
 }

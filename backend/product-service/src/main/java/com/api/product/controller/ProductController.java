@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -62,6 +63,13 @@ public class ProductController {
     @GetMapping("/{id}/stock")
     public ProductStockResponse stock(@PathVariable String id) {
         return new ProductStockResponse(id, service.stock(id));
+    }
+
+    @SecurityRequirement(name = "bearerAuth")
+    @PutMapping("/{id}/stock/decrease")
+    public ProductStockResponse decreaseStock(@PathVariable String id,
+            @RequestParam long quantity, Authentication auth) {
+        return new ProductStockResponse(id, service.decreaseStock(id, quantity, auth.getName()));
     }
 
     @SecurityRequirement(name = "bearerAuth")
