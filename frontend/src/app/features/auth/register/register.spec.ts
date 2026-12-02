@@ -112,6 +112,6 @@ describe('Register', () => {
     component.onSubmit();
 
     expect(component.backendError()).toBeNull();
-    expect(toast.show).toHaveBeenCalledWith('Something went wrong', 'success', 3500);
+    expect(toast.show).toHaveBeenCalledWith('Something went wrong', 'error', 3500);
   });
 });

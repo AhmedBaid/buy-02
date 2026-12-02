@@ -8,11 +8,12 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import lombok.Getter;
+import lombok.Setter;
 
 @Document(collection = "address")
 @Getter
+@Setter 
 public class Address {
-
     @Id
     private String id;
 
@@ -26,7 +27,7 @@ public class Address {
 
     private String city;
 
-    private Double postalCode;
+    private Long postalCode;
 
     private String country;
 

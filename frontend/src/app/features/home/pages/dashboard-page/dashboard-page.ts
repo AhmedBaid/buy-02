@@ -18,6 +18,7 @@ import { ProductCardComponent } from '../../components/product-card/product-card
 })
 export class DashboardPage extends PaginatedProductsPage {
   @Input() showTitle = true;
+  @Input() embedded = false;
   private toastService = inject(ToastService);
   private fb = inject(FormBuilder);
   private getRealMimeType = inject(Filevalidator);

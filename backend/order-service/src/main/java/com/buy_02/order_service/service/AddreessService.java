@@ -1,9 +1,0 @@
-package com.buy_02.order_service.service;
-
-import org.springframework.stereotype.Service;
-
-
-@Service
-public class AddreessService {
-
-}

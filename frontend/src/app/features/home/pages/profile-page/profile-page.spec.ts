@@ -6,6 +6,7 @@ import { ProfilePage } from './profile-page';
 import { UserService } from '../../../../core/services/user-service/user.service';
 import { MediaService } from '../../../../core/services/media-service/media.service';
 import { ToastService } from '../../../../core/services/toast-service/toast.service';
+import { AddressService } from '../../../../core/services/adresse-service/address.service';
 
 describe('ProfilePage', () => {
   let component: ProfilePage;
@@ -25,12 +26,14 @@ describe('ProfilePage', () => {
       UploadMedia: vi.fn().mockReturnValue(of({ MediaId: 'new-avatar.jpg' })),
     };
     toast = { show: vi.fn() };
+    const addressService = { getMyAddresses: vi.fn().mockReturnValue(of([])) };
     await TestBed.configureTestingModule({
       imports: [ProfilePage],
       providers: [
         { provide: UserService, useValue: userService },
         { provide: MediaService, useValue: mediaService },
         { provide: ToastService, useValue: toast },
+        { provide: AddressService, useValue: addressService },
       ],
     }).compileComponents();
 

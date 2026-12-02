@@ -62,7 +62,7 @@
     <div class="product-footer">
       <span class="price">{{ product.price }} <small>MAD</small></span>
 
-      @if (showAddToCart) {
+      @if (showAddToCart && userService.currentUser()?.role !== 'SELLER') {
       <button type="button" class="add-to-cart" [disabled]="product.quantity === 0"
         [title]="product.quantity === 0 ? 'Out of stock' : 'Add to Cart'" (click)="addToCart()">
         <i class="fa-solid fa-cart-plus"></i>

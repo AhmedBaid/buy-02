@@ -1,5 +1,8 @@
 package com.buy_02.order_service.service;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 
@@ -14,13 +17,15 @@ import com.buy_02.order_service.models.Cart;
 import com.buy_02.order_service.models.CartItem;
 import com.buy_02.order_service.repository.CartRepository;
 
-import lombok.RequiredArgsConstructor;
-
 @Service
-@RequiredArgsConstructor
 public class CartService {
     private final CartRepository cartRepository;
     private final ProductClient productClient;
+
+    public CartService(CartRepository cartRepository, ProductClient productClient) {
+        this.cartRepository = cartRepository;
+        this.productClient = productClient;
+    }
 
     // add a new item to the cart or update the quantity if it already exists
     public Cart addCartItem(String productId, String userId) {
@@ -77,11 +82,30 @@ public class CartService {
 
     // get the items of my cart
     public List<CartItemResponse> getMyCart(String userId) {
-        Cart cart = cartRepository.findByUserId(userId)
-                .orElseGet(Cart::new);
-        return cart.getItems().stream()
-                .map(this::toCartItemResponse)
-                .toList();
+        Cart cart = cartRepository.findByUserId(userId).orElseGet(Cart::new);
+        List<CartItemResponse> cartItems = new ArrayList<>();
+        Iterator<CartItem> items = cart.getItems().iterator();
+        boolean removedDeletedProduct = false;
+
+        while (items.hasNext()) {
+            CartItem item = items.next();
+            try {
+                cartItems.add(toCartItemResponse(item));
+            } catch (GlobalException ex) {
+                if (ex.getStatus() != HttpStatus.NOT_FOUND) {
+                    throw new GlobalException("Error retrieving product details", HttpStatus.SERVICE_UNAVAILABLE);
+                }
+
+                items.remove();
+                removedDeletedProduct = true;
+            }
+        }
+
+        if (removedDeletedProduct) {
+            cartRepository.save(cart);
+        }
+
+        return cartItems;
     }
 
     private CartItemResponse toCartItemResponse(CartItem item) {
@@ -97,8 +121,7 @@ public class CartService {
 
     // increase the quantity of a specific item in the cart
     public Cart updateCartItemUp(String productId, String userId) {
-        Cart cart = cartRepository.findByUserId(userId)
-                .orElseThrow(() -> new GlobalException("cart not found", HttpStatus.BAD_REQUEST));
+        Cart cart = getCart(userId);
 
         CartItem existingItem = null;
 
@@ -122,8 +145,7 @@ public class CartService {
 
     // decrease the quantity of a specific item in the cart
     public Cart updateCartItemDown(String productId, String userId) {
-        Cart cart = cartRepository.findByUserId(userId)
-                .orElseThrow(() -> new GlobalException("cart not found", HttpStatus.BAD_REQUEST));
+        Cart cart = getCart(userId);
 
         CartItem existingItem = null;
 
@@ -150,8 +172,7 @@ public class CartService {
 
     // delete a specific item from the cart
     public Cart removeCartItem(String productId, String userId) {
-        Cart cart = cartRepository.findByUserId(userId)
-                .orElseThrow(() -> new GlobalException("cart not found", HttpStatus.BAD_REQUEST));
+        Cart cart = getCart(userId);
 
         CartItem existingItem = null;
 
@@ -171,9 +192,22 @@ public class CartService {
 
     // clear the cart for a specific user
     public void clearCart(String userId) {
-        Cart cart = cartRepository.findByUserId(userId)
-                .orElseThrow(() -> new GlobalException("cart not found", HttpStatus.BAD_REQUEST));
+        Cart cart = getCart(userId);
         cart.getItems().clear();
         cartRepository.save(cart);
+    }
+
+    public Cart getCart(String userId) {
+        return cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new GlobalException("cart not found", HttpStatus.BAD_REQUEST));
+    }
+
+    public void removeCartItems(String userId, Collection<String> productIds) {
+        Cart cart = getCart(userId);
+        boolean removed = cart.getItems().removeIf(item -> productIds.contains(item.getProductId()));
+
+        if (removed) {
+            cartRepository.save(cart);
+        }
     }
 }

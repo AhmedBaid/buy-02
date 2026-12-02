@@ -70,7 +70,7 @@ export class Register {
             }
           });
         } else {
-          this.toastService.show('Something went wrong', 'success', 3500);
+          this.toastService.show('Something went wrong', 'error', 3500);
         }
       },
     });

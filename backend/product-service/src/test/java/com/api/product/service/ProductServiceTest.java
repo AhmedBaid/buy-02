@@ -24,6 +24,7 @@ import org.springframework.data.domain.PageRequest;
 
 import com.api.product.client.MediaClient;
 import com.api.product.dto.ProductRequest;
+import com.api.product.exception.InsufficientStockException;
 import com.api.product.exception.ProductNotFoundException;
 import com.api.product.model.Product;
 import com.api.product.repository.ProductRepository;
@@ -182,6 +183,29 @@ class ProductServiceTest {
         when(repository.findById("missing")).thenReturn(Optional.empty());
 
         assertThrows(ProductNotFoundException.class, () -> service.stock("missing"));
+    }
+
+    @Test
+    void decreaseStock_subtractsAvailableQuantity() {
+        var product = product("product-1", "seller-1");
+        product.setQuantity(3L);
+        when(repository.findById("product-1")).thenReturn(Optional.of(product));
+        when(repository.save(product)).thenReturn(product);
+
+        long remaining = service.decreaseStock("product-1", 2L, "seller-1");
+
+        assertEquals(1L, remaining);
+        verify(repository).save(product);
+    }
+
+    @Test
+    void decreaseStock_rejectsWhenStockIsInsufficient() {
+        var product = product("product-1", "seller-1");
+        product.setQuantity(1L);
+        when(repository.findById("product-1")).thenReturn(Optional.of(product));
+
+        assertThrows(InsufficientStockException.class,
+                () -> service.decreaseStock("product-1", 2L, "seller-1"));
     }
 
     private static Product product(String id, String userId) {
