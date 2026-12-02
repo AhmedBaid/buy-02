@@ -108,7 +108,7 @@ pipeline {
 
     environment {
         EMAIL_RECIPIENT = 'baidahmed2005@gmail.com'
-        BACKEND_SERVICES = 'discovery-service user-service product-service media-service api-gateway'
+        BACKEND_SERVICES = 'discovery-service user-service product-service media-service api-gateway order-service'
         FRONTEND_SERVICE = 'frontend'
     }
 
@@ -166,7 +166,7 @@ pipeline {
                         echo "Testing $service"
                         cd "$service_dir"
                         case "$service" in
-                            api-gateway|user-service)
+                            api-gateway|user-service|order-service)
                                 chmod +x mvnw
                                 ./mvnw -B clean verify
                                 ;;
@@ -195,7 +195,7 @@ pipeline {
                         echo "Analyzing backend service: ${service}"
                         dir("backend/${service}") {
                             withSonarQubeEnv('sonarqube') {
-                                if (service in ['api-gateway', 'user-service']) {
+                                if (service in ['api-gateway', 'user-service', 'order-service']) {
                                     sh """
                                         echo "Running SonarQube analysis for ${service}..."
                                         chmod +x mvnw

@@ -30,10 +30,10 @@ test-all: test-backend test-frontend
 
 test-backend:
 	@set -e; \
-	for service in discovery-service user-service product-service media-service api-gateway; do \
+	for service in discovery-service user-service product-service media-service api-gateway order-service; do \
 	    echo "Testing $$service"; \
 	    case "$$service" in \
-	        api-gateway|user-service) \
+	        api-gateway|user-service|order-service) \
 	            (cd "backend/$$service" && chmod +x mvnw && ./mvnw clean verify) ;; \
 	        *) \
 	            (cd "backend/$$service" && chmod +x gradlew && ./gradlew --no-daemon test) ;; \

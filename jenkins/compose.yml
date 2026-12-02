@@ -1,4 +1,3 @@
-
 services:
   jenkins:
     user: root
@@ -13,7 +12,8 @@ services:
       - "50000:50000"
     volumes:
       - jenkins_high_performance_data:/var/jenkins_home
-      - /run/user/68486/podman/podman.sock:/var/run/docker.sock
+      # - /run/user/68486/podman/podman.sock:/var/run/docker.sock
+      - /run/user/68486/docker.sock:/var/run/docker.sock
     networks:
       - jenkins-sonarqube
 volumes:

@@ -42,7 +42,7 @@ describe('clientGuard', () => {
   });
 
   it('denies non-clients', () => {
-    currentUser.set({ role: 'CLIENT' });
+    currentUser.set({ role: 'SELLER' });
 
     expect(executeGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)).toBe(false);
   });
