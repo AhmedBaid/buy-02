@@ -105,13 +105,17 @@ h2 {
 
 .address-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
   gap: 1rem;
   padding-top: 1.5rem;
 }
 
 .address-card {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "marker content actions"
+    "marker select select";
   align-items: center;
   gap: .9rem;
   min-height: 105px;
@@ -129,6 +133,11 @@ h2 {
   transform: translateY(-2px);
 }
 
+.address-card.is-selected {
+  border-color: var(--brand-orange);
+  background: color-mix(in srgb, var(--brand-orange) 7%, var(--surface-subtle));
+}
+
 .address-marker,
 .state-icon {
   display: grid;
@@ -141,7 +150,12 @@ h2 {
   border-radius: .75rem;
 }
 
+.address-marker {
+  grid-area: marker;
+}
+
 .address-content {
+  grid-area: content;
   min-width: 0;
 }
 
@@ -161,10 +175,42 @@ h2 {
 }
 
 .card-actions {
+  grid-area: actions;
   display: flex;
   flex: none;
   gap: .35rem;
   margin-left: auto;
+}
+
+.select-address-button {
+  grid-area: select;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 2.25rem;
+  margin-left: 0;
+  padding: .45rem .65rem;
+  color: var(--brand-orange);
+  font: inherit;
+  font-size: .76rem;
+  font-weight: 800;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--brand-orange) 10%, var(--surface-muted));
+  border: 1px solid color-mix(in srgb, var(--brand-orange) 40%, var(--border-subtle));
+  border-radius: .65rem;
+  cursor: pointer;
+}
+
+.is-selected .select-address-button {
+  color: #fff;
+  background: var(--brand-orange);
+  border-color: var(--brand-orange);
+}
+
+.select-address-button i {
+  width: 1em;
+  text-align: center;
 }
 
 .icon-button,
@@ -510,5 +556,23 @@ h2 {
 
   .address-details dd {
     text-align: left;
+  }
+
+  .address-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "marker content"
+      "actions actions"
+      "select select";
+    gap: .75rem;
+  }
+
+  .select-address-button {
+    width: 100%;
+  }
+
+  .card-actions {
+    justify-content: flex-end;
+    margin-left: 0;
   }
 }

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { Address, AddressRequest, AddressService } from '../../../../core/services/adresse-service/address.service';
@@ -17,6 +17,9 @@ export class AddressPanelComponent implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
 
   readonly addresses = signal<Address[]>([]);
+  readonly selectable = input(false);
+  readonly selectedAddressId = input<string | null>(null);
+  readonly addressSelected = output<Address | null>();
   readonly isLoading = signal(true);
   readonly viewingAddress = signal<Address | null>(null);
   readonly editingAddress = signal<Address | null>(null);
@@ -103,8 +106,12 @@ export class AddressPanelComponent implements OnInit {
           this.addresses.update((addresses) =>
             addresses.map((item) => (item.id === address.id ? address : item)),
           );
+          if (this.selectedAddressId() === address.id) {
+            this.selectAddress(address);
+          }
         } else {
           this.addresses.update((addresses) => [...addresses, address]);
+          this.selectAddress(address);
         }
         this.isFormOpen.set(false);
         this.editingAddress.set(null);
@@ -116,6 +123,12 @@ export class AddressPanelComponent implements OnInit {
         this.toastService.show(error.error?.message || 'Unable to save the address.', 'error', 3500);
       }
     });
+  }
+
+  selectAddress(address: Address): void {
+    if (this.selectable()) {
+      this.addressSelected.emit(address);
+    }
   }
 
   confirmDelete(address: Address): void {
@@ -137,6 +150,9 @@ export class AddressPanelComponent implements OnInit {
       .subscribe({
         next: () => {
           this.addresses.update((addresses) => addresses.filter((item) => item.id !== address.id));
+          if (this.selectedAddressId() === address.id) {
+            this.addressSelected.emit(null);
+          }
           this.deletingAddress.set(null);
           this.toastService.show('Address deleted.', 'success', 3500);
         },

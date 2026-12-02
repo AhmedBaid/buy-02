@@ -30,7 +30,7 @@
   } @else {
   <div class="address-grid">
     @for (address of addresses(); track address.id) {
-    <article class="address-card">
+    <article class="address-card" [class.is-selected]="selectable() && selectedAddressId() === address.id">
       <div class="address-marker"><i class="fa-solid fa-location-dot"></i></div>
       <div class="address-content">
         <span class="address-number">Saved delivery address</span>
@@ -47,6 +47,13 @@
           <i class="fa-regular fa-trash-can"></i>
         </button>
       </div>
+      @if (selectable()) {
+      <button type="button" class="select-address-button" (click)="selectAddress(address)"
+        [attr.aria-pressed]="selectedAddressId() === address.id">
+        <i class="fa-solid" [class.fa-check]="selectedAddressId() === address.id" [class.fa-location-dot]="selectedAddressId() !== address.id"></i>
+        {{ selectedAddressId() === address.id ? 'Selected' : 'Use this address' }}
+      </button>
+      }
     </article>
     }
   </div>
