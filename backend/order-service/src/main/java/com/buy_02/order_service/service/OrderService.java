@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import com.buy_02.order_service.client.ProductClient;
 import com.buy_02.order_service.dto.request.OrderRequestDto;
 import com.buy_02.order_service.dto.response.ProductDetailsResponse;
+import com.buy_02.order_service.enums.OrderStatus;
 import com.buy_02.order_service.exception.GlobalException;
 import com.buy_02.order_service.models.Address;
 import com.buy_02.order_service.models.Cart;
@@ -163,5 +164,35 @@ public class OrderService {
             throw new GlobalException("Order does not belong to the client", HttpStatus.FORBIDDEN);
         }
         return order;
+    }
+
+    // updating the order status
+    public void updateOrderStatus(String userId, String orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new GlobalException("Order not found", HttpStatus.NOT_FOUND));
+        if (!order.getSellerId().equals(userId)) {
+            throw new GlobalException("Order does not belong to the seller", HttpStatus.FORBIDDEN);
+        }
+
+        switch (order.getStatus().toString()) {
+            case "PENDING" -> order.setStatus(OrderStatus.CONFIRMED);
+            case "CONFIRMED" -> order.setStatus(OrderStatus.DELIVERED);
+            default -> throw new GlobalException("Order status cannot be updated", HttpStatus.BAD_REQUEST);
+        }
+        orderRepository.save(order);
+    }
+
+    // cancel order
+    public void cancelOrder(String userId, String orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new GlobalException("Order not found", HttpStatus.NOT_FOUND));
+        if (!order.getUserId().equals(userId)) {
+            throw new GlobalException("Order does not belong to the client", HttpStatus.FORBIDDEN);
+        }
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new GlobalException("Only pending orders can be canceled", HttpStatus.BAD_REQUEST);
+        }
+        order.setStatus(OrderStatus.CANCELLED);
+        orderRepository.save(order);
     }
 }

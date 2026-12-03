@@ -46,4 +46,11 @@ public class OrderControllerClient {
         String userId = principal.getName();
         return orderService.getClientOrder(userId, orderId);
     }
+
+    // cancel order
+    @PostMapping("/client/{orderId}/cancel")
+    public void cancelOrder(Principal principal, @PathVariable String orderId) {
+        String userId = principal.getName();
+        orderService.cancelOrder(userId, orderId);
+    }
 }
