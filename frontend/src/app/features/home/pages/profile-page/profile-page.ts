@@ -9,9 +9,20 @@ import { API_URL } from '../../../../core/const/variables';
 import { DashboardPage } from '../dashboard-page/dashboard-page';
 import { ToastService } from '../../../../core/services/toast-service/toast.service';
 import { AddressPanelComponent } from '../../components/address-panel/address-panel';
-import { Order, OrderService, ShippingAddress } from '../../../../core/services/order-service/order.service';
+import {
+  Order,
+  OrderService,
+  ShippingAddress,
+} from '../../../../core/services/order-service/order.service';
+import { ActivatedRoute } from '@angular/router';
 
-type ProfileTab = 'products' | 'order-management' | 'sales-analytics' | 'addresses' | 'order-tracking' | 'customer-analytics';
+type ProfileTab =
+  | 'products'
+  | 'order-management'
+  | 'sales-analytics'
+  | 'addresses'
+  | 'order-tracking'
+  | 'customer-analytics';
 
 @Component({
   imports: [CommonModule, ReactiveFormsModule, DashboardPage, AddressPanelComponent],
@@ -22,15 +33,14 @@ type ProfileTab = 'products' | 'order-management' | 'sales-analytics' | 'address
 export class ProfilePage implements OnDestroy {
   ngOnDestroy(): void {
     this.mediaService.removeFiles();
-
   }
-  userService = inject(UserService)
+  userService = inject(UserService);
   readonly activeTab = signal<ProfileTab>(
     this.userService.currentUser()?.role === 'SELLER' ? 'products' : 'addresses',
   );
   newAvatarUrl = signal<string | undefined | null>(this.userService.currentUser()?.avatar);
-  mediaService = inject(MediaService)
-  toastService = inject(ToastService)
+  mediaService = inject(MediaService);
+  toastService = inject(ToastService);
   private readonly orderService = inject(OrderService);
   readonly clientOrderGroups = signal<Order[][]>([]);
   readonly sellerOrders = signal<Order[]>([]);
@@ -38,10 +48,17 @@ export class ProfilePage implements OnDestroy {
   readonly viewingOrder = signal<Order | null>(null);
   readonly viewingShippingAddress = signal<ShippingAddress | null>(null);
 
-  createForm = new FormGroup({
-    media: new FormControl()
-  })
+  constructor(private route: ActivatedRoute) {
+    const tab = this.route.snapshot.data['activeTab'];
 
+    if (tab) {
+      this.activeTab.set(tab);
+    }
+  }
+
+  createForm = new FormGroup({
+    media: new FormControl(),
+  });
 
   get media() {
     return this.createForm.get('media');
@@ -63,21 +80,27 @@ export class ProfilePage implements OnDestroy {
 
     this.isLoadingOrders.set(true);
     if (this.isSeller) {
-      this.orderService.getSellerOrders().pipe(finalize(() => this.isLoadingOrders.set(false))).subscribe({
-        next: (orders) => {
-          this.sellerOrders.set(orders);
-        },
-        error: (error) => this.showOrdersError(error),
-      });
+      this.orderService
+        .getSellerOrders()
+        .pipe(finalize(() => this.isLoadingOrders.set(false)))
+        .subscribe({
+          next: (orders) => {
+            this.sellerOrders.set(orders);
+          },
+          error: (error) => this.showOrdersError(error),
+        });
       return;
     }
 
-    this.orderService.getClientOrders().pipe(finalize(() => this.isLoadingOrders.set(false))).subscribe({
-      next: (orders) => {
-        this.clientOrderGroups.set(orders);
-      },
-      error: (error) => this.showOrdersError(error),
-    });
+    this.orderService
+      .getClientOrders()
+      .pipe(finalize(() => this.isLoadingOrders.set(false)))
+      .subscribe({
+        next: (orders) => {
+          this.clientOrderGroups.set(orders);
+        },
+        error: (error) => this.showOrdersError(error),
+      });
   }
 
   itemCount(order: Order): number {
@@ -127,7 +150,7 @@ export class ProfilePage implements OnDestroy {
     }
     const file = inputElement.files[0];
 
-    if (((!ValidImage(file.type) || !VerifySize(file.size)) && file.type.startsWith("image/"))) {
+    if ((!ValidImage(file.type) || !VerifySize(file.size)) && file.type.startsWith('image/')) {
       this.createForm.controls.media.markAllAsTouched();
       this.createForm.controls.media.setErrors({
         invalidMedia: true,
@@ -141,15 +164,12 @@ export class ProfilePage implements OnDestroy {
 
     const file_url = this.mediaService.serveMediaLocaly(file);
 
-    this.newAvatarUrl.set(file_url)
-
-
+    this.newAvatarUrl.set(file_url);
   }
 
   onDeleteNewAvatar() {
-
-    this.mediaService.removeFiles()
-    this.newAvatarUrl.set(null)
+    this.mediaService.removeFiles();
+    this.newAvatarUrl.set(null);
     if (this.createForm.invalid) {
       this.createForm.markAsUntouched();
     }
@@ -157,24 +177,25 @@ export class ProfilePage implements OnDestroy {
 
   oneSubmit() {
     const form = new FormData();
-    form.append("file", this.mediaService.mediaItems()[0].file)
+    form.append('file', this.mediaService.mediaItems()[0].file);
     this.mediaService.UploadMedia(form).subscribe({
-      next: res => {
-        this.userService.currentUser.update(prev => prev ? {
-          ...prev,
-          avatar: res.MediaId
-        } : null);
+      next: (res) => {
+        this.userService.currentUser.update((prev) =>
+          prev
+            ? {
+                ...prev,
+                avatar: res.MediaId,
+              }
+            : null,
+        );
 
-        this.newAvatarUrl.set(null)
+        this.newAvatarUrl.set(null);
         this.mediaService.removeFiles();
-
       },
-      error: err => {
+      error: (err) => {
         const errorMessage = err.error?.message || 'An error occurred while uploading the avatar.';
-        this.toastService.show(errorMessage, "error", 3500);
-      }
-    })
+        this.toastService.show(errorMessage, 'error', 3500);
+      },
+    });
   }
-
-
 }

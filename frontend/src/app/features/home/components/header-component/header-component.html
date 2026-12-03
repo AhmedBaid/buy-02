@@ -80,6 +80,12 @@
           <i class="fa-solid fa-cart-shopping w-5 h-5"></i>
           <span>My Cart</span>
         </a>
+        <a routerLink="/order-tracking" (click)="closeMenu()" [class.bg-orange-50]="isActive('/order-tracking')"
+          [class.text-brand-orange]="isActive('/order-tracking')" [class.text-brand-gray]="!isActive('/order-tracking')"
+          class="flex items-center space-x-3 px-4 py-3 rounded-xl font-medium transition-colors hover:bg-gray-50 hover:text-brand-dark">
+          <i class="fa-solid fa-truck w-5 h-5"></i>
+          <span>Order tracking</span>
+        </a>
         }
         <a routerLink="/products" (click)="closeMenu()" [class.bg-orange-50]="isActive('/products')"
           [class.text-brand-orange]="isActive('/products')" [class.text-brand-gray]="!isActive('/products')"
@@ -100,6 +106,12 @@
               d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
           </svg>
           <span>Dashboard</span>
+        </a>
+        <a routerLink="/order-management" (click)="closeMenu()" [class.bg-orange-50]="isActive('/order-management')"
+          [class.text-brand-orange]="isActive('/order-management')" [class.text-brand-gray]="!isActive('/order-management')"
+          class="flex items-center space-x-3 px-4 py-3 rounded-xl font-medium transition-colors hover:bg-gray-50 hover:text-brand-dark">
+          <i class="fa-solid fa-truck w-5 h-5"></i>
+          <span>Order Management</span>
         </a>
         }
         <a routerLink="/profile" (click)="closeMenu()" [class.bg-orange-50]="isActive('/profile')"
