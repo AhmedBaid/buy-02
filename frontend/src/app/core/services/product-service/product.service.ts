@@ -68,7 +68,7 @@ export class ProductService {
   }
 
   deleteImage(id: string): Observable<void> {
-    return this.http.delete<void>(`${API_URL}/media/images/${encodeURIComponent(id)}`);
+    return this.http.delete<void>(`${API_URL}/media/images/${(id)}`);
   }
 
   updateProduct(id: string, payload: CreateProductRequest): Observable<ProductResponse> {

@@ -81,8 +81,7 @@
         <h2 id="delivery-title">{{ currentOrder.shippingAddress.fullName }}</h2>
         <p>{{ currentOrder.shippingAddress.street }}<br>{{ currentOrder.shippingAddress.city }}, {{
           currentOrder.shippingAddress.postalCode }}<br>{{ currentOrder.shippingAddress.country }}</p>
-        <a [href]="'tel:' + currentOrder.shippingAddress.phone" class="delivery-phone"><i
-            class="fa-solid fa-phone"></i>{{ currentOrder.shippingAddress.phone }}</a>
+        <span class="delivery-phone"><i class="fa-solid fa-phone"></i>{{ currentOrder.shippingAddress.phone }}</span>
       </aside>
     </div>
     }

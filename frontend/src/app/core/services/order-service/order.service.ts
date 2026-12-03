@@ -48,7 +48,7 @@ export class OrderService {
   }
 
   getClientOrder(orderId: string): Observable<Order> {
-    return this.http.get<Order>(`${API_URL}/order/client/${encodeURIComponent(orderId)}`);
+    return this.http.get<Order>(`${API_URL}/order/client/${(orderId)}`);
   }
 
   getSellerOrders(): Observable<Order[]> {
