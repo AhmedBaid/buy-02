@@ -366,7 +366,7 @@ h1 {
 
 .client-order-actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: .55rem;
 }
 
@@ -414,6 +414,55 @@ h1 {
 .sub-order+.sub-order {
   padding-top: .65rem;
   border-top: 1px solid var(--border-subtle);
+}
+
+.sub-order-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: .45rem;
+}
+
+.sub-order-track {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 2.25rem;
+  padding: .45rem .7rem;
+  color: #fff;
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 800;
+  white-space: nowrap;
+  background: var(--brand-orange);
+  border: 1px solid var(--brand-orange);
+  border-radius: .65rem;
+  box-shadow: 0 5px 12px color-mix(in srgb, var(--brand-orange) 23%, transparent);
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.sub-order-track:hover {
+  background: var(--brand-orange-hover);
+  border-color: var(--brand-orange-hover);
+  box-shadow: 0 7px 16px color-mix(in srgb, var(--brand-orange) 32%, transparent);
+  transform: translateY(-1px);
+}
+
+.sub-order-track:focus-visible,
+.order-view:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--brand-orange) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.sub-order-track i:last-child {
+  font-size: .68rem;
+  transition: transform .2s ease;
+}
+
+.sub-order-track:hover i:last-child {
+  transform: translateX(2px);
 }
 
 .sub-order span,
@@ -642,6 +691,14 @@ h1 {
   .refresh-orders {
     width: 100%;
   }
+
+  .sub-order {
+    align-items: flex-start;
+  }
+
+  .sub-order-actions {
+    align-self: center;
+  }
 }
 
 @media (max-width: 420px) {
@@ -653,6 +710,20 @@ h1 {
 
   .order-group-header>strong {
     font-size: .9rem;
+  }
+
+  .sub-order {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .sub-order-actions {
+    width: 100%;
+    margin-top: .1rem;
+  }
+
+  .sub-order-track {
+    flex: 1;
   }
 
   .order-details div {

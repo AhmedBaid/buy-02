@@ -212,14 +212,19 @@
               <span>Seller order #{{ order.id.slice(0, 8) }}</span>
               <small><i class="fa-solid fa-box"></i>{{ itemCount(order) }} items · {{ order.status }}</small>
             </div>
-            <button type="button" class="order-view" title="View order summary" aria-label="View order summary"
-              (click)="viewingOrder.set(order)"><i class="fa-regular fa-eye"></i></button>
+            <div class="sub-order-actions">
+              <button type="button" class="order-view" title="View order summary" aria-label="View order summary"
+                (click)="viewingOrder.set(order)"><i class="fa-regular fa-eye"></i></button>
+              <button type="button" class="sub-order-track" (click)="showOrderAction('track')">
+                <i class="fa-solid fa-truck-fast"></i>
+                <span>Track order</span>
+                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+              </button>
+            </div>
           </article>
           }
         </div>
         <div class="client-order-actions">
-          <button type="button" class="order-action order-action-primary" (click)="showOrderAction('track')">Track order
-            <i class="fa-solid fa-arrow-right"></i></button>
           <button type="button" class="order-action order-action-secondary"
             (click)="viewingShippingAddress.set(group[0].shippingAddress)"><i class="fa-regular fa-eye"></i>Shipping
             address</button>
