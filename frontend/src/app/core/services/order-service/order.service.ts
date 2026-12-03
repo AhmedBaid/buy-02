@@ -20,7 +20,10 @@ export interface Order {
 
 export interface OrderItem {
   productId: string;
+  productName: string;
+  productImage: string[];
   quantity: number;
+  price: number;
 }
 
 export interface ShippingAddress {
@@ -42,6 +45,10 @@ export class OrderService {
 
   getClientOrders(): Observable<Order[][]> {
     return this.http.get<Order[][]>(`${API_URL}/order/client`);
+  }
+
+  getClientOrder(orderId: string): Observable<Order> {
+    return this.http.get<Order>(`${API_URL}/order/client/${encodeURIComponent(orderId)}`);
   }
 
   getSellerOrders(): Observable<Order[]> {

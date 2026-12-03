@@ -14,7 +14,7 @@ import {
   OrderService,
   ShippingAddress,
 } from '../../../../core/services/order-service/order.service';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 type ProfileTab =
   | 'products'
@@ -25,7 +25,7 @@ type ProfileTab =
   | 'customer-analytics';
 
 @Component({
-  imports: [CommonModule, ReactiveFormsModule, DashboardPage, AddressPanelComponent],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, DashboardPage, AddressPanelComponent],
   selector: 'app-profile-page',
   styleUrl: './profile-page.css',
   templateUrl: './profile-page.html',
@@ -53,6 +53,9 @@ export class ProfilePage implements OnDestroy {
 
     if (tab) {
       this.activeTab.set(tab);
+      if (tab === 'order-management' || tab === 'order-tracking') {
+        this.loadOrders();
+      }
     }
   }
 

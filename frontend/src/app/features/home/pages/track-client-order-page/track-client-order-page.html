@@ -1,3 +1,90 @@
-<div>
-  <h1>Order Tracking</h1>
-</div>
+<main class="tracking-page">
+  <div class="tracking-shell">
+    @if (isLoading()) {
+    <section class="tracking-state" role="status">
+      <span class="loader" aria-hidden="true"></span>
+      <h1>Loading your order</h1>
+      <p>We’re getting the latest delivery details.</p>
+    </section>
+    } @else if (order(); as currentOrder) {
+    <header class="tracking-header">
+      <div>
+        <span class="eyebrow"><i class="fa-solid fa-truck-fast"></i> Delivery tracking</span>
+        <h1>Order #{{ currentOrder.id.slice(0, 8) }}</h1>
+        <p>Placed {{ currentOrder.createdAt ? (currentOrder.createdAt | date:'mediumDate') : 'recently' }} · {{
+          itemCount(currentOrder) }} {{ itemCount(currentOrder) === 1 ? 'item' : 'items' }}</p>
+      </div>
+      <span class="status-badge" [class.cancelled]="isCancelled(currentOrder)">
+        <i class="fa-solid" [class.fa-ban]="isCancelled(currentOrder)"
+          [class.fa-truck]="!isCancelled(currentOrder)"></i>
+        {{ statusLabel(currentOrder.status) }}
+      </span>
+    </header>
+
+    @if (isCancelled(currentOrder)) {
+    <section class="cancelled-note" aria-label="Cancelled order status">
+      <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+      <div><strong>This order was cancelled.</strong><span>Its delivery progress is no longer active.</span></div>
+    </section>
+    } @else {
+    <section class="progress-card" aria-labelledby="progress-title">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">Order progress</span>
+        </div>
+        <span class="progress-status">{{ statusLabel(currentOrder.status) }}</span>
+      </div>
+      <ol class="tracking-stepper">
+        @for (stage of stages; track stage.status; let last = $last) {
+        <li class="tracking-step" [class.complete]="isStageComplete(currentOrder, stage)"
+          [class.current]="isCurrentStage(currentOrder, stage)">
+          <span class="step-marker"><i [class]="'fa-solid ' + stage.icon"></i></span>
+          <div class="step-copy">
+            <strong>{{ stage.label }}</strong>
+            <span>{{ stage.description }}</span>
+          </div>
+          @if (!last) { <span class="step-connector" aria-hidden="true"></span> }
+        </li>
+        }
+      </ol>
+    </section>
+    }
+
+    <div class="tracking-grid">
+      <section class="products-card" aria-labelledby="products-title">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">Order details</span>
+            <h2 id="products-title">Products</h2>
+          </div>
+          <span class="item-count">{{ itemCount(currentOrder) }} items</span>
+        </div>
+        <div class="product-list">
+          @for (item of currentOrder.items; track item.productId) {
+          <article class="product-row">
+            <img title="Product image" [src]="productImage(item)" [alt]="item.productName || 'Product image'">
+            <div class="product-info">
+              <h3>{{ item.productName || 'Product' }}</h3>
+              <span>Quantity: {{ item.quantity }}</span>
+              <small>{{ item.price }} MAD each</small>
+            </div>
+            <strong class="product-total">{{ item.price * item.quantity }} MAD</strong>
+          </article>
+          }
+        </div>
+        <div class="order-total"><span>Order total</span><strong>{{ currentOrder.totalPrice }} MAD</strong></div>
+      </section>
+
+      <aside class="delivery-card" aria-labelledby="delivery-title">
+        <div class="delivery-icon"><i class="fa-solid fa-location-dot"></i></div>
+        <span class="section-kicker">Delivery address</span>
+        <h2 id="delivery-title">{{ currentOrder.shippingAddress.fullName }}</h2>
+        <p>{{ currentOrder.shippingAddress.street }}<br>{{ currentOrder.shippingAddress.city }}, {{
+          currentOrder.shippingAddress.postalCode }}<br>{{ currentOrder.shippingAddress.country }}</p>
+        <a [href]="'tel:' + currentOrder.shippingAddress.phone" class="delivery-phone"><i
+            class="fa-solid fa-phone"></i>{{ currentOrder.shippingAddress.phone }}</a>
+      </aside>
+    </div>
+    }
+  </div>
+</main>
