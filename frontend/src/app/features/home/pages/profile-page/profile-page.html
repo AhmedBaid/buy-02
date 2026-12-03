@@ -152,10 +152,23 @@
         <p>{{ isSeller ? 'Review incoming orders from your customers.' : 'View your purchases and delivery details.' }}
         </p>
       </div>
-      <button type="button" class="refresh-orders" (click)="loadOrders()" [disabled]="isLoadingOrders()">
-        <i class="fa-solid fa-rotate-right" [class.spin]="isLoadingOrders()"></i>
-        Refresh
-      </button>
+      <div class="orders-actions">
+        @if (isSeller) {
+        <label class="order-status-filter">
+          <i class="fa-solid fa-filter" aria-hidden="true"></i>
+          <span>Status</span>
+          <select [value]="selectedSellerOrderStatus()" (change)="setSellerOrderStatus($event)">
+            @for (option of sellerOrderStatusOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+        }
+        <button type="button" class="refresh-orders" (click)="loadOrders()" [disabled]="isLoadingOrders()">
+          <i class="fa-solid fa-rotate-right" [class.spin]="isLoadingOrders()"></i>
+          Refresh
+        </button>
+      </div>
     </header>
 
     @if (isLoadingOrders()) {
@@ -167,8 +180,15 @@
       <p>{{ isSeller ? 'Orders from customers will appear here.' : 'Your completed purchases will appear here.' }}</p>
     </div>
     } @else if (isSeller) {
+    @if (filteredSellerOrders().length === 0) {
+    <div class="orders-state orders-empty">
+      <span class="orders-empty-icon"><i class="fa-solid fa-filter-circle-xmark"></i></span>
+      <h3>No matching orders</h3>
+      <p>There are no orders with the selected status.</p>
+    </div>
+    } @else {
     <div class="order-list">
-      @for (order of sellerOrders(); track order.id) {
+      @for (order of filteredSellerOrders(); track order.id) {
       <article class="order-card">
         <div class="order-card-top">
           <div>
@@ -193,6 +213,7 @@
       </article>
       }
     </div>
+    }
     } @else {
     <div class="order-groups">
       @for (group of clientOrderGroups(); track group[0].orderGroupId) {

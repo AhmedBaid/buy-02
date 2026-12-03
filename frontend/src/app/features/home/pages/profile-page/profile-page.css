@@ -171,6 +171,39 @@ h1 {
   margin-bottom: 1.3rem;
 }
 
+.orders-actions {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.order-status-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.4rem;
+  padding: 0 .55rem 0 .7rem;
+  color: var(--text-secondary);
+  font-size: .78rem;
+  font-weight: 750;
+  background: var(--surface-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: .72rem;
+}
+
+.order-status-filter i { color: var(--brand-orange); }
+
+.order-status-filter select {
+  min-width: 7.1rem;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 700;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  cursor: pointer;
+}
+
 .refresh-orders,
 .order-view,
 .order-dialog-close {
@@ -689,8 +722,14 @@ h1 {
     flex-direction: column;
   }
 
-  .refresh-orders {
+
+  .orders-actions {
     width: 100%;
+  }
+
+  .order-status-filter {
+    flex: 1;
+    justify-content: space-between;
   }
 
   .sub-order {

@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 import { UserService } from '../../../../core/services/user-service/user.service';
 import { CommonModule } from '@angular/common';
@@ -24,6 +24,8 @@ type ProfileTab =
   | 'order-tracking'
   | 'customer-analytics';
 
+type SellerOrderStatus = 'ALL' | 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'DELIVERED' | 'CANCELLED';
+
 @Component({
   imports: [CommonModule, ReactiveFormsModule, RouterLink, DashboardPage, AddressPanelComponent],
   selector: 'app-profile-page',
@@ -44,6 +46,21 @@ export class ProfilePage implements OnDestroy {
   private readonly orderService = inject(OrderService);
   readonly clientOrderGroups = signal<Order[][]>([]);
   readonly sellerOrders = signal<Order[]>([]);
+  readonly selectedSellerOrderStatus = signal<SellerOrderStatus>('ALL');
+  readonly filteredSellerOrders = computed(() => {
+    const status = this.selectedSellerOrderStatus();
+    return status === 'ALL'
+      ? this.sellerOrders()
+      : this.sellerOrders().filter((order) => order.status === status);
+  });
+  readonly sellerOrderStatusOptions: { value: SellerOrderStatus; label: string }[] = [
+    { value: 'ALL', label: 'All statuses' },
+    { value: 'PENDING', label: 'Pending' },
+    { value: 'CONFIRMED', label: 'Confirmed' },
+    { value: 'PROCESSING', label: 'Processing' },
+    { value: 'DELIVERED', label: 'Delivered' },
+    { value: 'CANCELLED', label: 'Cancelled' },
+  ];
   readonly isLoadingOrders = signal(false);
   readonly viewingOrder = signal<Order | null>(null);
   readonly viewingShippingAddress = signal<ShippingAddress | null>(null);
@@ -76,6 +93,10 @@ export class ProfilePage implements OnDestroy {
     if (tab === 'order-management' || tab === 'order-tracking') {
       this.loadOrders();
     }
+  }
+
+  setSellerOrderStatus(event: Event): void {
+    this.selectedSellerOrderStatus.set((event.target as HTMLSelectElement).value as SellerOrderStatus);
   }
 
   loadOrders(): void {

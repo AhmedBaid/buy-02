@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { distinctUntilChanged, finalize, map } from 'rxjs';
 import { API_URL } from '../../../../core/const/variables';
 import {
@@ -19,7 +19,7 @@ type TrackingStage = {
 };
 
 @Component({
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule],
   selector: 'app-order-tracking-page',
   styleUrl: './track-client-order-page.css',
   templateUrl: './track-client-order-page.html',
