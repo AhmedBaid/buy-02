@@ -54,4 +54,16 @@ export class OrderService {
   getSellerOrders(): Observable<Order[]> {
     return this.http.get<Order[]>(`${API_URL}/order/seller`);
   }
+
+  getSellerOrder(orderId: string): Observable<Order> {
+    return this.http.get<Order>(`${API_URL}/order/seller/${orderId}`);
+  }
+
+  advanceSellerOrderStatus(orderId: string): Observable<void> {
+    return this.http.post<void>(`${API_URL}/order/seller/${orderId}/status`, null);
+  }
+
+  cancelClientOrder(groupId: string): Observable<void> {
+    return this.http.post<void>(`${API_URL}/order/client/${groupId}/cancel`, null);
+  }
 }

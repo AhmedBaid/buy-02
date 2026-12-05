@@ -48,9 +48,9 @@ public class OrderControllerClient {
     }
 
     // cancel order
-    @PostMapping("/client/{orderId}/cancel")
-    public void cancelOrder(Principal principal, @PathVariable String orderId) {
+    @PostMapping("/client/{groupId}/cancel")
+    public void cancelOrder(Principal principal, @PathVariable String groupId) {
         String userId = principal.getName();
-        orderService.cancelOrder(userId, orderId);
+        orderService.cancelOrder(userId, groupId);
     }
 }

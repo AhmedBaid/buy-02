@@ -208,8 +208,8 @@
         <button type="button" class="order-action order-action-secondary seller-shipping-button"
           (click)="viewingShippingAddress.set(order.shippingAddress)"><i class="fa-regular fa-eye"></i>Shipping
           address</button>
-        <button type="button" class="order-action" (click)="showOrderAction('manage')">Manage order <i
-            class="fa-solid fa-arrow-right"></i></button>
+        <a class="order-action" [routerLink]="['/order-management', order.id]">Manage order <i
+            class="fa-solid fa-arrow-right"></i></a>
       </article>
       }
     </div>
@@ -249,7 +249,8 @@
           <button type="button" class="order-action order-action-secondary"
             (click)="viewingShippingAddress.set(group[0].shippingAddress)"><i class="fa-regular fa-eye"></i>Shipping
             address</button>
-          <button type="button" class="order-action order-action-secondary" (click)="showOrderAction('cancel')"><i
+          <button type="button" class="order-action order-action-secondary"
+            (click)="cancelOrder(group[0].orderGroupId)"><i
               class="fa-regular fa-circle-xmark"></i> Cancel order</button>
           <button type="button" class="order-action order-action-secondary" (click)="showOrderAction('redo')"><i
               class="fa-solid fa-rotate-right"></i> Redo order</button>

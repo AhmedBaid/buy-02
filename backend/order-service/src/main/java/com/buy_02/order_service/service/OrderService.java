@@ -176,23 +176,37 @@ public class OrderService {
 
         switch (order.getStatus().toString()) {
             case "PENDING" -> order.setStatus(OrderStatus.CONFIRMED);
-            case "CONFIRMED" -> order.setStatus(OrderStatus.DELIVERED);
+            case "CONFIRMED" -> order.setStatus(OrderStatus.PROCESSING);
+            case "PROCESSING" -> order.setStatus(OrderStatus.DELIVERED);
             default -> throw new GlobalException("Order status cannot be updated", HttpStatus.BAD_REQUEST);
         }
         orderRepository.save(order);
     }
 
     // cancel order
-    public void cancelOrder(String userId, String orderId) {
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new GlobalException("Order not found", HttpStatus.NOT_FOUND));
-        if (!order.getUserId().equals(userId)) {
-            throw new GlobalException("Order does not belong to the client", HttpStatus.FORBIDDEN);
+    public void cancelOrder(String userId, String groupId) {
+        List<Order> orders = orderRepository.findByOrderGroupId(groupId);
+        if (orders.isEmpty()) {
+            throw new GlobalException("Order group not found", HttpStatus.NOT_FOUND);
         }
-        if (order.getStatus() != OrderStatus.PENDING) {
-            throw new GlobalException("Only pending orders can be canceled", HttpStatus.BAD_REQUEST);
+        for (Order order : orders) {
+            if (!order.getUserId().equals(userId)) {
+                throw new GlobalException(
+                        "Order does not belong to the client",
+                        HttpStatus.FORBIDDEN);
+            }
+
+            if (order.getStatus() != OrderStatus.PENDING) {
+                throw new GlobalException(
+                        "Only pending orders can be canceled",
+                        HttpStatus.BAD_REQUEST);
+            }
         }
-        order.setStatus(OrderStatus.CANCELLED);
-        orderRepository.save(order);
+
+        for (Order order : orders) {
+            order.setStatus(OrderStatus.CANCELLED);
+        }
+
+        orderRepository.saveAll(orders);
     }
 }

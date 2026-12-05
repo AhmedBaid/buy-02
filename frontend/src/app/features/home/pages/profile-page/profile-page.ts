@@ -96,7 +96,9 @@ export class ProfilePage implements OnDestroy {
   }
 
   setSellerOrderStatus(event: Event): void {
-    this.selectedSellerOrderStatus.set((event.target as HTMLSelectElement).value as SellerOrderStatus);
+    this.selectedSellerOrderStatus.set(
+      (event.target as HTMLSelectElement).value as SellerOrderStatus,
+    );
   }
 
   loadOrders(): void {
@@ -218,6 +220,27 @@ export class ProfilePage implements OnDestroy {
       },
       error: (err) => {
         const errorMessage = err.error?.message || 'An error occurred while uploading the avatar.';
+        this.toastService.show(errorMessage, 'error', 3500);
+      },
+    });
+  }
+
+  cancelOrder(groupId: string): void {
+    this.orderService.cancelClientOrder(groupId).subscribe({
+      next: () => {
+        this.clientOrderGroups.update((groups) =>
+          groups.map((group) =>
+            group.map((order) =>
+              order.orderGroupId === groupId ? { ...order, status: 'CANCELLED' } : order,
+            ),
+          ),
+        );
+        this.toastService.show('Order cancelled successfully.', 'success', 3500);
+      },
+      error: (error) => {
+        console.log('Error cancelling order:', error);
+        const errorMessage =
+          error.error?.message || 'Unable to cancel the order. Please try again.';
         this.toastService.show(errorMessage, 'error', 3500);
       },
     });
