@@ -1,5 +1,10 @@
 <main class="tracking-page">
   <div class="tracking-shell">
+    <a class="back-link" routerLink="/order-tracking">
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+      Back to all orders
+    </a>
+
     @if (isLoading()) {
     <section class="tracking-state" role="status">
       <span class="loader" aria-hidden="true"></span>
