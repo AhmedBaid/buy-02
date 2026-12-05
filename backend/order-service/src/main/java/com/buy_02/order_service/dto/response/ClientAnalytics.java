@@ -8,8 +8,12 @@ import lombok.Setter;
 @Setter 
 public class ClientAnalytics {
     private long totalSpent;
+
     private long totalOrders;
+
     private long totalProductsPurchased;
-    private List<TopPurchasedProduct> topPurchasedProducts;
-    private List<String> favoriteCategories;
+
+    private List<TopPurchasedProduct> topFivePurchasedProducts;
+
+    private List<String> topFiveFavoriteCategories;
 }

@@ -26,6 +26,29 @@ export interface OrderItem {
   price: number;
 }
 
+export interface SellerTopSellingProduct {
+  productId: string;
+  productName: string;
+  description: string | null;
+  images: string[] | null;
+  quantitySold: number;
+  totalRevenue: number;
+}
+
+export interface SellerAnalytics {
+  totalRevenue: number;
+  totalOrders: number;
+  totalProductsSold: number;
+  totalPendingOrders: number;
+  totalConfirmedOrders: number;
+  totalProcessingOrders: number;
+  totalDeliveredOrders: number;
+  totalCancelledOrders: number;
+  cancellationRate: number;
+  topFiveSellingProducts: SellerTopSellingProduct[];
+  topFiveSellingCategories: string[];
+}
+
 export interface ShippingAddress {
   fullName: string;
   phone: string;
@@ -53,6 +76,10 @@ export class OrderService {
 
   getSellerOrders(): Observable<Order[]> {
     return this.http.get<Order[]>(`${API_URL}/order/seller`);
+  }
+
+  getSellerAnalytics(): Observable<SellerAnalytics> {
+    return this.http.get<SellerAnalytics>(`${API_URL}/analytics/seller`);
   }
 
   getSellerOrder(orderId: string): Observable<Order> {

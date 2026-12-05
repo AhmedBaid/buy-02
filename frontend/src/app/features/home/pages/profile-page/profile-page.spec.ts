@@ -45,6 +45,22 @@ describe('ProfilePage', () => {
     orderService = {
       createOrder: vi.fn().mockReturnValue(of([])),
       cancelClientOrder: vi.fn().mockReturnValue(of(undefined)),
+      getSellerOrders: vi.fn().mockReturnValue(of([])),
+      getSellerAnalytics: vi.fn().mockReturnValue(
+        of({
+          totalRevenue: 0,
+          totalOrders: 0,
+          totalProductsSold: 0,
+          totalPendingOrders: 0,
+          totalConfirmedOrders: 0,
+          totalProcessingOrders: 0,
+          totalDeliveredOrders: 0,
+          totalCancelledOrders: 0,
+          cancellationRate: 0,
+          topFiveSellingProducts: [],
+          topFiveSellingCategories: [],
+        }),
+      ),
     };
     await TestBed.configureTestingModule({
       imports: [ProfilePage],
@@ -66,6 +82,52 @@ describe('ProfilePage', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('loads seller sales and calculates status shares from all orders', () => {
+    userService.currentUser.set({ role: 'SELLER' });
+    orderService.getSellerAnalytics.mockReturnValue(
+      of({
+        totalRevenue: 35,
+        totalOrders: 4,
+        totalProductsSold: 4,
+        totalPendingOrders: 1,
+        totalConfirmedOrders: 0,
+        totalProcessingOrders: 0,
+        totalDeliveredOrders: 2,
+        totalCancelledOrders: 1,
+        cancellationRate: 25,
+        topFiveSellingProducts: [
+          {
+            productId: 'product-1',
+            productName: 'Product',
+            description: null,
+            images: [],
+            quantitySold: 3,
+            totalRevenue: 35,
+          },
+        ],
+        topFiveSellingCategories: [],
+      }),
+    );
+
+    component.selectTab('sales-analytics');
+
+    expect(orderService.getSellerAnalytics).toHaveBeenCalled();
+    expect(component.sellerStatusDistribution()).toEqual([
+      { status: 'DELIVERED', label: 'Delivered', count: 2, percentage: 50 },
+      { status: 'PENDING', label: 'Pending', count: 1, percentage: 25 },
+      { status: 'CONFIRMED', label: 'Confirmed', count: 0, percentage: 0 },
+      { status: 'PROCESSING', label: 'Processing', count: 0, percentage: 0 },
+      { status: 'CANCELLED', label: 'Cancelled', count: 1, percentage: 25 },
+    ]);
+    expect(component.sellerAnalyticsSummary()).toEqual({
+      totalOrders: 4,
+      revenue: 35,
+      productsSold: 4,
+      cancellationRate: 25,
+    });
+    expect(component.topSellingProducts()[0].quantitySold).toBe(3);
   });
 
   it('returns avatar URL and default avatar', () => {
@@ -188,4 +250,5 @@ describe('ProfilePage', () => {
     expect(addressService.addAddress).not.toHaveBeenCalled();
     expect(toast.show).toHaveBeenCalledWith('Your order has been placed again.', 'success', 3500);
   });
+
 });

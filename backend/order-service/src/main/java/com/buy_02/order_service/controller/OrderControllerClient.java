@@ -40,7 +40,7 @@ public class OrderControllerClient {
         String userId = principal.getName();
         return orderService.getClientOrders(userId);
     }
-
+    // get a specific order for a client
     @GetMapping("/client/{orderId}")
     public Order getClientOrder(Principal principal, @PathVariable String orderId) {
         String userId = principal.getName();

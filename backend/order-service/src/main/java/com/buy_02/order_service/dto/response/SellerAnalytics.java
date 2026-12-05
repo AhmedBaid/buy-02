@@ -27,7 +27,7 @@ public class SellerAnalytics {
 
     private double cancellationRate;
 
-    private List<TopSellingProduct> topSellingProducts;
+    private List<TopSellingProduct> topFiveSellingProducts;
 
-    private List<String> topSellingCategories;
+    private List<String> topFiveSellingCategories;
 }

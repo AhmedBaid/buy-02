@@ -18,6 +18,7 @@ import { CartItemResponse, CartService } from '../../../../core/services/cart-se
 import {
   Order,
   OrderService,
+  SellerAnalytics,
   ShippingAddress,
 } from '../../../../core/services/order-service/order.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -31,6 +32,21 @@ type ProfileTab =
   | 'customer-analytics';
 
 type SellerOrderStatus = 'ALL' | 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'DELIVERED' | 'CANCELLED';
+
+type AnalyticsOrderStatus = Exclude<SellerOrderStatus, 'ALL'>;
+type AnalyticsCountField =
+  | 'totalPendingOrders'
+  | 'totalConfirmedOrders'
+  | 'totalProcessingOrders'
+  | 'totalDeliveredOrders'
+  | 'totalCancelledOrders';
+
+interface SellerStatusMetric {
+  status: AnalyticsOrderStatus;
+  label: string;
+  count: number;
+  percentage: number;
+}
 
 @Component({
   imports: [CommonModule, ReactiveFormsModule, RouterLink, DashboardPage, AddressPanelComponent],
@@ -54,6 +70,45 @@ export class ProfilePage implements OnDestroy {
   private readonly cartService = inject(CartService);
   readonly clientOrderGroups = signal<Order[][]>([]);
   readonly sellerOrders = signal<Order[]>([]);
+  readonly sellerAnalytics = signal<SellerAnalytics | null>(null);
+  readonly sellerStatusDistribution = computed<SellerStatusMetric[]>(() => {
+    const analytics = this.sellerAnalytics();
+    const totalOrders = analytics?.totalOrders ?? 0;
+    const statuses: {
+      status: AnalyticsOrderStatus;
+      label: string;
+      countField: AnalyticsCountField;
+    }[] = [
+      { status: 'DELIVERED', label: 'Delivered', countField: 'totalDeliveredOrders' },
+      { status: 'PENDING', label: 'Pending', countField: 'totalPendingOrders' },
+      { status: 'CONFIRMED', label: 'Confirmed', countField: 'totalConfirmedOrders' },
+      { status: 'PROCESSING', label: 'Processing', countField: 'totalProcessingOrders' },
+      { status: 'CANCELLED', label: 'Cancelled', countField: 'totalCancelledOrders' },
+    ];
+
+    return statuses.map(({ status, label, countField }) => {
+      const count = analytics?.[countField] ?? 0;
+      return {
+        status,
+        label,
+        count,
+        percentage: totalOrders === 0 ? 0 : (count / totalOrders) * 100,
+      };
+    });
+  });
+  readonly sellerAnalyticsSummary = computed(() => {
+    const analytics = this.sellerAnalytics();
+
+    return {
+      totalOrders: analytics?.totalOrders ?? 0,
+      revenue: analytics?.totalRevenue ?? 0,
+      productsSold: analytics?.totalProductsSold ?? 0,
+      cancellationRate: analytics?.cancellationRate ?? 0,
+    };
+  });
+  readonly topSellingProducts = computed(
+    () => this.sellerAnalytics()?.topFiveSellingProducts ?? [],
+  );
   readonly redoingOrderGroupId = signal<string | null>(null);
   readonly selectedSellerOrderStatus = signal<SellerOrderStatus>('ALL');
   readonly filteredSellerOrders = computed(() => {
@@ -71,6 +126,8 @@ export class ProfilePage implements OnDestroy {
     { value: 'CANCELLED', label: 'Cancelled' },
   ];
   readonly isLoadingOrders = signal(false);
+  readonly isLoadingAnalytics = signal(false);
+  readonly sellerAnalyticsError = signal(false);
   readonly viewingOrder = signal<Order | null>(null);
   readonly viewingShippingAddress = signal<ShippingAddress | null>(null);
 
@@ -79,7 +136,9 @@ export class ProfilePage implements OnDestroy {
 
     if (tab) {
       this.activeTab.set(tab);
-      if (tab === 'order-management' || tab === 'order-tracking') {
+      if (tab === 'sales-analytics') {
+        this.loadSellerAnalytics();
+      } else if (tab === 'order-management' || tab === 'order-tracking') {
         this.loadOrders();
       }
     }
@@ -99,9 +158,32 @@ export class ProfilePage implements OnDestroy {
 
   selectTab(tab: ProfileTab): void {
     this.activeTab.set(tab);
-    if (tab === 'order-management' || tab === 'order-tracking') {
+    if (tab === 'sales-analytics') {
+      this.loadSellerAnalytics();
+    } else if (tab === 'order-management' || tab === 'order-tracking') {
       this.loadOrders();
     }
+  }
+
+  loadSellerAnalytics(): void {
+    if (this.isLoadingAnalytics()) return;
+
+    this.isLoadingAnalytics.set(true);
+    this.sellerAnalyticsError.set(false);
+    this.orderService
+      .getSellerAnalytics()
+      .pipe(finalize(() => this.isLoadingAnalytics.set(false)))
+      .subscribe({
+        next: (analytics) => this.sellerAnalytics.set(analytics),
+        error: (error) => {
+          this.sellerAnalyticsError.set(true);
+          this.toastService.show(
+            error.error?.message || 'Unable to load sales analytics.',
+            'error',
+            3500,
+          );
+        },
+      });
   }
 
   setSellerOrderStatus(event: Event): void {
@@ -371,5 +453,11 @@ export class ProfilePage implements OnDestroy {
         this.toastService.show(errorMessage, 'error', 3500);
       },
     });
+  }
+
+  productImage(images: string[] | null | undefined): string {
+    const image = images?.[0];
+    if (!image) return 'images/noProductImage.png';
+    return image.startsWith('http') ? image : `${API_URL}${image}`;
   }
 }

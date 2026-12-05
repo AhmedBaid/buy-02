@@ -1,4 +1,4 @@
-<main class="profile-section">
+<main class="profile-section" [class.analytics-layout]="isSeller && activeTab() === 'sales-analytics'">
   <section class="profile-card">
     <div class="profile-card-header">
       <span class="profile-kicker"><i class="fa-regular fa-id-badge"></i> Account</span>
@@ -131,7 +131,7 @@
     }
   </nav>
 
-  <section class="profile-workspace" role="tabpanel">
+  <div class="profile-workspace" role="tabpanel">
     @if (isSeller && activeTab() === 'products') {
     <header class="workspace-heading">
       <div>
@@ -250,15 +250,139 @@
             (click)="viewingShippingAddress.set(group[0].shippingAddress)"><i class="fa-regular fa-eye"></i>Shipping
             address</button>
           <button type="button" class="order-action order-action-secondary"
-            (click)="cancelOrder(group[0].orderGroupId)"><i
-              class="fa-regular fa-circle-xmark"></i> Cancel order</button>
-          <button type="button" class="order-action order-action-secondary"
-            (click)="redoOrder(group)"
+            (click)="cancelOrder(group[0].orderGroupId)"><i class="fa-regular fa-circle-xmark"></i> Cancel
+            order</button>
+          <button type="button" class="order-action order-action-secondary" (click)="redoOrder(group)"
             [disabled]="redoingOrderGroupId() !== null"><i class="fa-solid fa-rotate-right"></i>
             {{ redoingOrderGroupId() === group[0].orderGroupId ? 'Redoing order…' : 'Redo order' }}</button>
         </div>
       </article>
       }
+    </div>
+    }
+    } @else {
+    @if (isSeller && activeTab() === 'sales-analytics') {
+    <header class="workspace-heading sales-heading">
+      <div>
+        <span class="profile-kicker"><i class="fa-solid fa-chart-line"></i> Seller overview</span>
+        <h2>Sales analytics</h2>
+        <p>Track order health, revenue, and your best-selling products.</p>
+      </div>
+      <button type="button" class="refresh-orders" (click)="loadSellerAnalytics()" [disabled]="isLoadingAnalytics()">
+        <i class="fa-solid fa-rotate-right" [class.spin]="isLoadingAnalytics()"></i>
+        Refresh
+      </button>
+    </header>
+
+    @if (isLoadingAnalytics()) {
+    <div class="orders-state" role="status"><span class="orders-loader"></span>Loading your sales analytics…</div>
+    } @else if (sellerAnalyticsError()) {
+    <div class="orders-state orders-empty" role="alert">
+      <span class="orders-empty-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+      <h3>Analytics unavailable</h3>
+      <p>We couldn’t load your sales data. Please try again.</p>
+      <button type="button" class="refresh-orders" (click)="loadSellerAnalytics()">Try again</button>
+    </div>
+    } @else if (sellerAnalyticsSummary().totalOrders === 0) {
+    <div class="orders-state orders-empty">
+      <span class="orders-empty-icon"><i class="fa-solid fa-chart-column"></i></span>
+      <h3>No sales data yet</h3>
+      <p>Your order and sales insights will appear here as soon as customers place orders.</p>
+    </div>
+    } @else {
+    <div class="sales-summary-grid">
+      <article class="sales-summary-card">
+        <span class="sales-summary-icon revenue-icon"><i class="fa-solid fa-wallet"></i></span>
+        <span class="sales-summary-label">Sales revenue</span>
+        <strong>{{ sellerAnalyticsSummary().revenue | number:'1.2-2' }} <small>MAD</small></strong>
+        <span class="sales-summary-note">Excludes cancelled orders</span>
+      </article>
+      <article class="sales-summary-card">
+        <span class="sales-summary-icon orders-icon"><i class="fa-solid fa-receipt"></i></span>
+        <span class="sales-summary-label">Total orders</span>
+        <strong>{{ sellerAnalyticsSummary().totalOrders }}</strong>
+        <span class="sales-summary-note">Seller orders received</span>
+      </article>
+      <article class="sales-summary-card">
+        <span class="sales-summary-icon products-icon"><i class="fa-solid fa-box-open"></i></span>
+        <span class="sales-summary-label">Products sold</span>
+        <strong>{{ sellerAnalyticsSummary().productsSold }}</strong>
+        <span class="sales-summary-note">Items in non-cancelled orders</span>
+      </article>
+      <article class="sales-summary-card">
+        <span class="sales-summary-icon cancellation-icon"><i class="fa-solid fa-arrow-trend-down"></i></span>
+        <span class="sales-summary-label">Cancellation rate</span>
+        <strong>{{ sellerAnalyticsSummary().cancellationRate | number:'1.0-1' }}<small>%</small></strong>
+        <span class="sales-summary-note">Cancelled orders / all orders</span>
+      </article>
+    </div>
+
+    <div class="sales-analytics-grid">
+      <div class="sales-status-panel" role="region" aria-labelledby="sales-status-title">
+        <header class="sales-panel-heading">
+          <div>
+            <span class="sales-panel-kicker">Order health</span>
+            <h3 id="sales-status-title">Order status distribution</h3>
+          </div>
+          <span class="sales-total-pill">{{ sellerAnalyticsSummary().totalOrders }} total</span>
+        </header>
+        <div class="sales-status-list">
+          @for (metric of sellerStatusDistribution(); track metric.status) {
+          <div class="sales-status-row">
+            <div class="sales-status-meta">
+              <span class="sales-status-name">
+                <span class="sales-status-dot" [class.status-delivered]="metric.status === 'DELIVERED'"
+                  [class.status-pending]="metric.status === 'PENDING'"
+                  [class.status-confirmed]="metric.status === 'CONFIRMED'"
+                  [class.status-processing]="metric.status === 'PROCESSING'"
+                  [class.status-cancelled]="metric.status === 'CANCELLED'"></span>
+                {{ metric.label }}
+              </span>
+              <span class="sales-status-values">
+                <strong>{{ metric.count }}</strong>
+                <span>{{ metric.percentage | number:'1.0-1' }}%</span>
+              </span>
+            </div>
+            <div class="sales-status-track" role="progressbar" [attr.aria-label]="metric.label + ' orders'"
+              [attr.aria-valuenow]="metric.percentage" aria-valuemin="0" aria-valuemax="100">
+              <span class="sales-status-fill" [class.status-delivered]="metric.status === 'DELIVERED'"
+                [class.status-pending]="metric.status === 'PENDING'"
+                [class.status-confirmed]="metric.status === 'CONFIRMED'"
+                [class.status-processing]="metric.status === 'PROCESSING'"
+                [class.status-cancelled]="metric.status === 'CANCELLED'" [style.width.%]="metric.percentage"></span>
+            </div>
+          </div>
+          }
+        </div>
+        <p class="sales-chart-footnote">Each bar shows this status as a share of all seller orders.</p>
+      </div>
+
+      <div class="sales-products-panel" role="region" aria-labelledby="top-products-title">
+        <header class="sales-panel-heading">
+          <div>
+            <span class="sales-panel-kicker">Best performers</span>
+            <h3 id="top-products-title">Top products</h3>
+          </div>
+          <i class="fa-solid fa-arrow-trend-up sales-products-trend" aria-hidden="true"></i>
+        </header>
+        @if (topSellingProducts().length === 0) {
+        <p class="sales-products-empty">Product details are not available for these orders.</p>
+        } @else {
+        <ol class="sales-product-list">
+          @for (product of topSellingProducts(); track product.productId) {
+          <li class="sales-product-item">
+            <img title="product image" class="sales-product-image" [src]="productImage(product.images)" [alt]="product.productName" />
+            <span class="sales-product-info">
+              <strong>{{ product.productName || 'Product' }}</strong>
+              <small>{{ product.quantitySold }} sold</small>
+            </span>
+            <strong class="sales-product-revenue">{{ product.totalRevenue | number:'1.2-2' }}
+              <small>MAD</small></strong>
+          </li>
+          }
+        </ol>
+        }
+      </div>
     </div>
     }
     } @else {
@@ -270,7 +394,8 @@
       <p>We’re building this area to give you a clearer view of your account activity. Please check back soon.</p>
     </div>
     }
-  </section>
+    }
+  </div>
 </main>
 
 @if (viewingOrder(); as order) {
