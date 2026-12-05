@@ -1,5 +1,5 @@
 import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
-import { finalize } from 'rxjs';
+import { concatMap, finalize, from, map, Observable, of, switchMap, toArray } from 'rxjs';
 import { UserService } from '../../../../core/services/user-service/user.service';
 import { CommonModule } from '@angular/common';
 import { MediaService } from '../../../../core/services/media-service/media.service';
@@ -9,6 +9,12 @@ import { API_URL } from '../../../../core/const/variables';
 import { DashboardPage } from '../dashboard-page/dashboard-page';
 import { ToastService } from '../../../../core/services/toast-service/toast.service';
 import { AddressPanelComponent } from '../../components/address-panel/address-panel';
+import {
+  Address,
+  AddressRequest,
+  AddressService,
+} from '../../../../core/services/adresse-service/address.service';
+import { CartItemResponse, CartService } from '../../../../core/services/cart-service/cart.service';
 import {
   Order,
   OrderService,
@@ -44,8 +50,11 @@ export class ProfilePage implements OnDestroy {
   mediaService = inject(MediaService);
   toastService = inject(ToastService);
   private readonly orderService = inject(OrderService);
+  private readonly addressService = inject(AddressService);
+  private readonly cartService = inject(CartService);
   readonly clientOrderGroups = signal<Order[][]>([]);
   readonly sellerOrders = signal<Order[]>([]);
+  readonly redoingOrderGroupId = signal<string | null>(null);
   readonly selectedSellerOrderStatus = signal<SellerOrderStatus>('ALL');
   readonly filteredSellerOrders = computed(() => {
     const status = this.selectedSellerOrderStatus();
@@ -153,6 +162,124 @@ export class ProfilePage implements OnDestroy {
       manage: 'Order management',
     }[action];
     this.toastService.show(`${label} will be available soon.`, 'info', 3500);
+  }
+
+  redoOrder(group: Order[]): void {
+    if (group.length === 0 || this.redoingOrderGroupId()) return;
+
+    const groupId = group[0].orderGroupId;
+    const productQuantities = this.productQuantities(group);
+    if (productQuantities.size === 0) {
+      this.toastService.show('This order has no products to reorder.', 'error', 3500);
+      return;
+    }
+
+    this.redoingOrderGroupId.set(groupId);
+    this.addressService
+      .getMyAddresses()
+      .pipe(
+        switchMap((addresses) => {
+          const previousAddress = group[0].shippingAddress;
+          const matchingAddress = addresses.find((address) =>
+            this.matchesAddress(address, previousAddress),
+          );
+          return matchingAddress
+            ? of(matchingAddress)
+            : this.addressService.addAddress(this.addressRequest(previousAddress));
+        }),
+        switchMap((address) =>
+          this.cartService.getMyCart().pipe(
+            switchMap((items) => this.prepareCartForRedo(productQuantities, items)),
+            switchMap(() =>
+              this.orderService.createOrder({
+                addressId: address.id,
+                productIds: [...productQuantities.keys()],
+              }),
+            ),
+          ),
+        ),
+        finalize(() => this.redoingOrderGroupId.set(null)),
+      )
+      .subscribe({
+        next: (orders) => {
+          if (orders.length > 0) {
+            this.clientOrderGroups.update((groups) => [orders, ...groups]);
+          }
+          this.toastService.show('Your order has been placed again.', 'success', 3500);
+        },
+        error: (error) => {
+          this.toastService.show(
+            error.error?.message ||
+              'Unable to redo this order. The cart may have been updated; review it before retrying.',
+            'error',
+            3500,
+          );
+        },
+      });
+  }
+
+  private productQuantities(group: Order[]): Map<string, number> {
+    const quantities = new Map<string, number>();
+    for (const order of group) {
+      for (const item of order.items ?? []) {
+        quantities.set(item.productId, (quantities.get(item.productId) ?? 0) + item.quantity);
+      }
+    }
+    return quantities;
+  }
+
+  private prepareCartForRedo(
+    productQuantities: Map<string, number>,
+    cartItems: CartItemResponse[],
+  ): Observable<void> {
+    const updates: Observable<void>[] = [];
+
+    for (const [productId, targetQuantity] of productQuantities) {
+      const currentQuantity = cartItems.find((item) => item.productId === productId)?.quantity ?? 0;
+      let quantity = currentQuantity;
+
+      if (quantity === 0) {
+        updates.push(this.cartService.addItem(productId));
+        quantity = 1;
+      }
+
+      while (quantity < targetQuantity) {
+        updates.push(this.cartService.increaseItem(productId));
+        quantity++;
+      }
+      while (quantity > targetQuantity) {
+        updates.push(this.cartService.decreaseItem(productId));
+        quantity--;
+      }
+    }
+
+    return from(updates).pipe(
+      concatMap((update) => update),
+      toArray(),
+      map(() => undefined),
+    );
+  }
+
+  private matchesAddress(address: Address, snapshot: ShippingAddress): boolean {
+    return (
+      address.fullName.trim() === snapshot.fullName.trim() &&
+      address.phone.trim() === snapshot.phone.trim() &&
+      address.street.trim() === snapshot.street.trim() &&
+      address.city.trim() === snapshot.city.trim() &&
+      address.postalCode === snapshot.postalCode &&
+      address.country.trim() === snapshot.country.trim()
+    );
+  }
+
+  private addressRequest(snapshot: ShippingAddress): AddressRequest {
+    return {
+      fullName: snapshot.fullName,
+      phone: snapshot.phone,
+      street: snapshot.street,
+      city: snapshot.city,
+      postalCode: snapshot.postalCode,
+      country: snapshot.country,
+    };
   }
 
   private showOrdersError(error: any): void {

@@ -252,8 +252,10 @@
           <button type="button" class="order-action order-action-secondary"
             (click)="cancelOrder(group[0].orderGroupId)"><i
               class="fa-regular fa-circle-xmark"></i> Cancel order</button>
-          <button type="button" class="order-action order-action-secondary" (click)="showOrderAction('redo')"><i
-              class="fa-solid fa-rotate-right"></i> Redo order</button>
+          <button type="button" class="order-action order-action-secondary"
+            (click)="redoOrder(group)"
+            [disabled]="redoingOrderGroupId() !== null"><i class="fa-solid fa-rotate-right"></i>
+            {{ redoingOrderGroupId() === group[0].orderGroupId ? 'Redoing order…' : 'Redo order' }}</button>
         </div>
       </article>
       }
