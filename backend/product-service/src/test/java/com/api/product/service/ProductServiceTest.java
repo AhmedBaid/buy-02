@@ -1,12 +1,16 @@
 package com.api.product.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
@@ -97,16 +101,62 @@ class ProductServiceTest {
         assertEquals(Map.of("$gte", 50.0, "$lte", 120.0), query.getQueryObject().get("price"));
         assertEquals(0, query.getSkip());
         assertEquals(2, query.getLimit());
-        org.junit.jupiter.api.Assertions.assertTrue(
-                query.getQueryObject().get("name").toString().contains("keyboard"));
+        assertTrue(query.getQueryObject().get("name").toString().contains("keyboard"));
         verify(mediaClient).imageUrls(List.of("product-1", "product-2"));
     }
 
     @Test
-    void search_rejectsAnInvalidPriceRange() {
+    void list_usesAnUnfilteredPagedQuery() {
+        var pageable = PageRequest.of(1, 5, Sort.by(Sort.Direction.DESC, "createdAt"));
+        var product = product("product-1", "seller-1");
+        when(mongoTemplate.count(any(Query.class), eq(Product.class))).thenReturn(11L);
+        when(mongoTemplate.find(any(Query.class), eq(Product.class))).thenReturn(List.of(product));
+        when(mediaClient.imageUrls(List.of("product-1"))).thenReturn(Map.of("product-1", List.of("image-url")));
+
+        var result = service.list(pageable);
+
+        assertEquals(11, result.getTotalElements());
+        assertEquals(3, result.getTotalPages());
+        assertEquals(pageable, result.getPageable());
+        assertEquals(List.of("image-url"), result.getContent().getFirst().imageUrls());
+        var countQuery = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).count(countQuery.capture(), eq(Product.class));
+        assertEquals(Map.of(), countQuery.getValue().getQueryObject());
+    }
+
+    @Test
+    void search_supportsEitherPriceBoundAndIgnoresBlankName() {
+        when(mongoTemplate.count(any(Query.class), eq(Product.class))).thenReturn(0L, 0L);
+        when(mongoTemplate.find(any(Query.class), eq(Product.class)))
+                .thenReturn(List.of())
+                .thenReturn(List.of());
+        when(mediaClient.imageUrls(List.of())).thenReturn(Map.of());
+
+        service.search(PageRequest.of(0, 20), "  ", null, 20.0, null);
+        service.search(PageRequest.of(0, 20), null, null, null, 80.0);
+
+        var queries = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate, times(2)).find(queries.capture(), eq(Product.class));
+        var minimumOnly = queries.getAllValues().getFirst().getQueryObject();
+        var maximumOnly = queries.getAllValues().getLast().getQueryObject();
+        assertEquals(Map.of("$gte", 20.0), minimumOnly.get("price"));
+        assertEquals(Map.of("$lte", 80.0), maximumOnly.get("price"));
+        assertFalse(minimumOnly.containsKey("name"));
+        assertFalse(minimumOnly.containsKey("category"));
+    }
+
+    @Test
+    void search_rejectsNegativeNonFiniteAndInvertedPriceRanges() {
+        var pageable = PageRequest.of(0, 20);
+        for (double invalidPrice : List.of(-1.0, Double.POSITIVE_INFINITY)) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> service.search(pageable, null, null, invalidPrice, null));
+            assertThrows(IllegalArgumentException.class,
+                    () -> service.search(pageable, null, null, null, invalidPrice));
+        }
         assertThrows(IllegalArgumentException.class,
-                () -> service.search(PageRequest.of(0, 20), null, null, 20.0, 10.0));
-        verify(mongoTemplate, never()).find(any(Query.class), eq(Product.class));
+                () -> service.search(pageable, null, null, 20.0, 10.0));
+        verifyNoInteractions(mongoTemplate);
     }
 
     @Test
@@ -239,6 +289,15 @@ class ProductServiceTest {
 
         assertThrows(InsufficientStockException.class,
                 () -> service.decreaseStock("product-1", 2L, "seller-1"));
+    }
+
+    @Test
+    void decreaseStock_rejectsNonPositiveQuantitiesBeforeQuerying() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.decreaseStock("product-1", 0L, "seller-1"));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.decreaseStock("product-1", -1L, "seller-1"));
+        verifyNoInteractions(repository);
     }
 
     private static Product product(String id, String userId) {
