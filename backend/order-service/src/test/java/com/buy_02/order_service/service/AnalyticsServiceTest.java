@@ -35,7 +35,41 @@ class AnalyticsServiceTest {
         assertEquals(1, analytics.getTotalCancelledOrders());
         assertEquals(100.0 / 3.0, analytics.getCancellationRate());
         assertEquals("product-1", analytics.getTopFiveSellingProducts().get(0).getProductId());
+        assertEquals(10.0, analytics.getTopFiveSellingProducts().get(0).getTotalRevenue().doubleValue());
         assertEquals(List.of("Electronics", "Fashion"), analytics.getTopFiveSellingCategories());
+    }
+
+    @Test
+    void sellerAnalyticsReturnsZeroTotalsForNoOrders() {
+        when(orderRepository.findAllBySellerId("seller")).thenReturn(List.of());
+
+        SellerAnalytics analytics = analyticsService.getSellerAnalytics("seller");
+
+        assertEquals(0.0, analytics.getTotalRevenue().doubleValue());
+        assertEquals(0, analytics.getTotalOrders());
+        assertEquals(0, analytics.getTotalProductsSold());
+        assertEquals(0.0, analytics.getCancellationRate());
+        assertEquals(List.of(), analytics.getTopFiveSellingProducts());
+        assertEquals(List.of(), analytics.getTopFiveSellingCategories());
+    }
+
+    @Test
+    void sellerAnalyticsAggregatesRepeatedProductsAndRanksProductsByQuantityThenRevenue() {
+        Order order = order(OrderStatus.PENDING, 50.0,
+                item("product-1", 3, 2.0),
+                item("product-2", 3, 10.0),
+                item("product-3", 2, 1.0),
+                item("product-4", 1, 1.0),
+                item("product-5", 1, 1.0),
+                item("product-6", 1, 1.0));
+        when(orderRepository.findAllBySellerId("seller")).thenReturn(List.of(order));
+
+        SellerAnalytics analytics = analyticsService.getSellerAnalytics("seller");
+
+        assertEquals(List.of("product-2", "product-1", "product-3", "product-4", "product-5"),
+                analytics.getTopFiveSellingProducts().stream().map(product -> product.getProductId()).toList());
+        assertEquals(3, analytics.getTopFiveSellingProducts().get(0).getQuantitySold());
+        assertEquals(30.0, analytics.getTopFiveSellingProducts().get(0).getTotalRevenue().doubleValue());
     }
 
     @Test
@@ -77,7 +111,38 @@ class AnalyticsServiceTest {
         assertEquals(List.of("Electronics"), analytics.getTopFiveFavoriteCategories());
     }
 
-    private Order order(OrderStatus status, double totalPrice, OrderItem... items) {
+    @Test
+    void clientAnalyticsHandlesUngroupedOrdersAndFallsBackToItemTotals() {
+        Order withoutItems = new Order();
+        withoutItems.setStatus(null);
+        withoutItems.setOrderGroupId(null);
+        withoutItems.setTotalPrice(null);
+        withoutItems.setItems(null);
+
+        Order fallbackTotal = order(OrderStatus.PENDING, null,
+                item("product-1", 2, 1.25, "Beauty"),
+                item(null, 3, 2.0, null),
+                item("product-2", -1, 4.0, " "),
+                item("product-3", 1, null, " "),
+                item("product-4", 1, 5.0, "Electronics"));
+        fallbackTotal.getItems().getLast().setQuantity(null);
+        fallbackTotal.setOrderGroupId(" ");
+        when(orderRepository.findAllByUserId("client")).thenReturn(List.of(withoutItems, fallbackTotal));
+
+        ClientAnalytics analytics = analyticsService.getClientAnalytics("client");
+
+        assertEquals(8, analytics.getTotalSpent());
+        assertEquals(2, analytics.getTotalOrders());
+        assertEquals(2, analytics.getTotalFulfillmentOrders());
+        assertEquals(6, analytics.getTotalProductsPurchased());
+        assertEquals(1, analytics.getTotalPendingOrders());
+        assertEquals(0, analytics.getTotalCancelledOrders());
+        assertEquals("product-1", analytics.getTopFivePurchasedProducts().get(0).getProductId());
+        assertEquals(2.5, analytics.getTopFivePurchasedProducts().get(0).getTotalSpent().doubleValue());
+        assertEquals(List.of("Beauty"), analytics.getTopFiveFavoriteCategories());
+    }
+
+    private Order order(OrderStatus status, Double totalPrice, OrderItem... items) {
         Order order = new Order();
         order.setStatus(status);
         order.setTotalPrice(totalPrice);
@@ -85,11 +150,11 @@ class AnalyticsServiceTest {
         return order;
     }
 
-    private OrderItem item(String productId, long quantity, double price) {
+    private OrderItem item(String productId, long quantity, Double price) {
         return item(productId, quantity, price, "Electronics");
     }
 
-    private OrderItem item(String productId, long quantity, double price, String category) {
+    private OrderItem item(String productId, long quantity, Double price, String category) {
         OrderItem item = new OrderItem();
         item.setProductId(productId);
         item.setProductName(productId);
