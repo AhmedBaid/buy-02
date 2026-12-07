@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ActivatedRoute } from '@angular/router';
 import { ProfilePage } from './profile-page';
@@ -10,6 +10,8 @@ import { ToastService } from '../../../../core/services/toast-service/toast.serv
 import { AddressService } from '../../../../core/services/adresse-service/address.service';
 import { CartService } from '../../../../core/services/cart-service/cart.service';
 import { OrderService } from '../../../../core/services/order-service/order.service';
+import { ProductService } from '../../../../core/services/product-service/product.service';
+import { Filevalidator } from '../../../../core/utils/getRealMimeType';
 
 describe('ProfilePage', () => {
   let component: ProfilePage;
@@ -45,6 +47,7 @@ describe('ProfilePage', () => {
     orderService = {
       createOrder: vi.fn().mockReturnValue(of([])),
       cancelClientOrder: vi.fn().mockReturnValue(of(undefined)),
+      getClientOrders: vi.fn().mockReturnValue(of([])),
       getSellerOrders: vi.fn().mockReturnValue(of([])),
       getSellerAnalytics: vi.fn().mockReturnValue(
         of({
@@ -86,6 +89,19 @@ describe('ProfilePage', () => {
         { provide: AddressService, useValue: addressService },
         { provide: CartService, useValue: cartService },
         { provide: OrderService, useValue: orderService },
+        {
+          provide: ProductService,
+          useValue: {
+            products: signal<any[]>([]),
+            allProducts: signal<any[]>([]),
+            getMyProducts: vi.fn().mockReturnValue(of({ content: [], page: { totalPages: 1 } })),
+            updateProduct: vi.fn(),
+            deleteProduct: vi.fn(),
+            deleteImage: vi.fn(),
+            uploadImages: vi.fn(),
+          },
+        },
+        { provide: Filevalidator, useValue: { validateRealMimeType: vi.fn() } },
         { provide: ActivatedRoute, useValue: { snapshot: { data: {} } } },
       ],
     }).compileComponents();
@@ -331,6 +347,298 @@ describe('ProfilePage', () => {
     });
     expect(addressService.addAddress).not.toHaveBeenCalled();
     expect(toast.show).toHaveBeenCalledWith('Your order has been placed again.', 'success', 3500);
+  });
+
+  function shippingAddress() {
+    return {
+      fullName: 'Customer',
+      phone: '123456789',
+      street: '1 Main St',
+      city: 'Town',
+      postalCode: 12345,
+      country: 'Country',
+    };
+  }
+
+  function order(overrides: any = {}) {
+    return {
+      id: 'order-1',
+      orderGroupId: 'group-1',
+      totalPrice: 20,
+      status: 'DELIVERED',
+      items: [{
+        productId: 'product-1',
+        productName: 'Product',
+        productImage: ['/media/images/product-1'],
+        quantity: 2,
+        price: 10,
+      }],
+      shippingAddress: shippingAddress(),
+      ...overrides,
+    };
+  }
+
+  it('renders the default address tab for clients', () => {
+    expect(component.isSeller).toBe(false);
+    expect(component.activeTab()).toBe('addresses');
+    expect(fixture.nativeElement.querySelector('app-address-panel')).not.toBeNull();
+  });
+
+  it('renders the seller products dashboard and tabs', () => {
+    userService.currentUser.set({ role: 'SELLER', name: 'Seller' });
+    component.selectTab('products');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-dashboard-page')).not.toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.profile-tabs button')).toHaveLength(3);
+    expect(fixture.nativeElement.querySelector('.profile-section').classList.contains('analytics-layout'))
+      .toBe(false);
+  });
+
+  it('renders client order groups and opens order details dialogs', () => {
+    userService.currentUser.set({ role: 'CLIENT' });
+    const first = order({ id: 'order-aaaa1111', status: 'DELIVERED' });
+    const second = order({ id: 'order-bbbb2222', status: 'PENDING', totalPrice: 10 });
+    orderService.getClientOrders.mockReturnValue(of([[first, second]]));
+
+    component.selectTab('order-tracking');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.order-group-card')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('.order-group-header').textContent)
+      .toContain('2 seller orders');
+    expect(fixture.nativeElement.querySelector('.order-group-header').textContent)
+      .toContain('30 MAD');
+    expect(fixture.nativeElement.querySelectorAll('.sub-order')).toHaveLength(2);
+
+    (fixture.nativeElement.querySelector('.sub-order .order-view') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.order-dialog').textContent).toContain('Order #order-aa');
+
+    (fixture.nativeElement.querySelector('.order-dialog-close') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.order-dialog')).toBeNull();
+
+    (fixture.nativeElement.querySelector('.client-order-actions .order-action-secondary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.shipping-address-dialog').textContent)
+      .toContain('1 Main St');
+  });
+
+  it('renders seller order management, filters, and order dialogs', () => {
+    userService.currentUser.set({ role: 'SELLER' });
+    const pending = order({ id: 'order-pending', status: 'PENDING', orderGroupId: 'group-pending' });
+    const delivered = order({ id: 'order-delivered', status: 'DELIVERED', orderGroupId: 'group-delivered' });
+    orderService.getSellerOrders.mockReturnValue(of([pending, delivered]));
+
+    component.selectTab('order-management');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('.order-card')).toHaveLength(2);
+    expect(fixture.nativeElement.querySelector('.order-status-filter')).not.toBeNull();
+
+    component.setSellerOrderStatus({ target: { value: 'PENDING' } } as any);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.order-card')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('.order-card').textContent).toContain('PENDING');
+
+    (fixture.nativeElement.querySelector('.order-view') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.viewingOrder()).toEqual(pending);
+
+    component.viewingOrder.set(null);
+    (fixture.nativeElement.querySelector('.seller-shipping-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.viewingShippingAddress()).toEqual(shippingAddress());
+
+    component.setSellerOrderStatus({ target: { value: 'CANCELLED' } } as any);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.orders-empty').textContent)
+      .toContain('No matching orders');
+
+    component.showOrderAction('manage');
+    expect(toast.show).toHaveBeenCalledWith('Order management will be available soon.', 'info', 3500);
+  });
+
+  it('renders empty seller order lists and guards repeated loads', () => {
+    userService.currentUser.set({ role: 'SELLER' });
+    orderService.getSellerOrders.mockReturnValue(of([]));
+
+    component.selectTab('order-management');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.orders-empty').textContent).toContain('No orders yet');
+
+    orderService.getSellerOrders.mockClear();
+    component.isLoadingOrders.set(true);
+    component.loadOrders();
+    expect(orderService.getSellerOrders).not.toHaveBeenCalled();
+  });
+
+  it('renders analytics loading, empty, and error states', () => {
+    userService.currentUser.set({ role: 'CLIENT' });
+    const analytics = new Subject<any>();
+    orderService.getClientAnalytics.mockReturnValue(analytics);
+
+    component.selectTab('customer-analytics');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.orders-state').textContent)
+      .toContain('Loading your analytics');
+
+    analytics.next({
+      totalSpent: 0,
+      totalOrders: 0,
+      totalFulfillmentOrders: 0,
+      totalProductsPurchased: 0,
+      totalPendingOrders: 0,
+      totalConfirmedOrders: 0,
+      totalProcessingOrders: 0,
+      totalDeliveredOrders: 0,
+      totalCancelledOrders: 0,
+      topFivePurchasedProducts: [],
+      topFiveFavoriteCategories: [],
+    });
+    analytics.complete();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.orders-empty').textContent)
+      .toContain('No purchase data yet');
+
+    orderService.getClientAnalytics.mockReturnValue(
+      throwError(() => ({ error: { message: 'analytics failed' } })),
+    );
+    component.selectTab('customer-analytics');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent)
+      .toContain('Analytics unavailable');
+    expect(toast.show).toHaveBeenCalledWith('analytics failed', 'error', 3500);
+  });
+
+  it('cancels client orders and reports cancellation failures', () => {
+    const first = order({ id: 'order-1', status: 'PENDING', orderGroupId: 'group-1' });
+    component.clientOrderGroups.set([[first]]);
+
+    component.cancelOrder('group-1');
+
+    expect(orderService.cancelClientOrder).toHaveBeenCalledWith('group-1');
+    expect(component.clientOrderGroups()[0][0].status).toBe('CANCELLED');
+    expect(toast.show).toHaveBeenCalledWith('Order cancelled successfully.', 'success', 3500);
+
+    orderService.cancelClientOrder.mockReturnValueOnce(
+      throwError(() => ({ error: { message: 'cancel failed' } })),
+    );
+    component.cancelOrder('group-1');
+    expect(toast.show).toHaveBeenCalledWith('cancel failed', 'error', 3500);
+
+    orderService.cancelClientOrder.mockReturnValueOnce(throwError(() => ({})));
+    component.cancelOrder('group-1');
+    expect(toast.show).toHaveBeenCalledWith(
+      'Unable to cancel the order. Please try again.', 'error', 3500);
+  });
+
+  it('reorders with a new address and adjusts the cart down', () => {
+    addressService.getMyAddresses.mockReturnValue(of([]));
+    addressService.addAddress.mockReturnValue(of({ id: 'new-address' }));
+    cartService.getMyCart.mockReturnValue(of([{
+      productId: 'product-1', quantity: 3, name: 'Product', description: '',
+      price: 10, imageUrls: [],
+    }]));
+    orderService.createOrder.mockReturnValue(of([order({ id: 'new-order' })]));
+
+    component.redoOrder([order()]);
+
+    expect(addressService.addAddress).toHaveBeenCalledWith({
+      fullName: 'Customer',
+      phone: '123456789',
+      street: '1 Main St',
+      city: 'Town',
+      postalCode: 12345,
+      country: 'Country',
+    });
+    expect(cartService.decreaseItem).toHaveBeenCalledWith('product-1');
+    expect(orderService.createOrder).toHaveBeenCalledWith({
+      addressId: 'new-address',
+      productIds: ['product-1'],
+    });
+    expect(component.clientOrderGroups()[0][0].id).toBe('new-order');
+  });
+
+  it('ignores empty reorders and reports reorder failures', () => {
+    component.redoOrder([]);
+    component.redoOrder([order({ items: [] })]);
+    expect(toast.show).toHaveBeenCalledWith('This order has no products to reorder.', 'error', 3500);
+
+    component.redoingOrderGroupId.set('group-1');
+    component.redoOrder([order()]);
+    component.redoingOrderGroupId.set(null);
+
+    addressService.getMyAddresses.mockReturnValue(of([]));
+    addressService.addAddress.mockReturnValue(of({ id: 'new-address' }));
+    cartService.getMyCart.mockReturnValue(of([]));
+    orderService.createOrder.mockReturnValue(
+      throwError(() => ({ error: { message: 'redo failed' } })),
+    );
+    component.redoOrder([order()]);
+    expect(toast.show).toHaveBeenCalledWith('redo failed', 'error', 3500);
+
+    orderService.createOrder.mockReturnValue(throwError(() => ({})));
+    component.redoOrder([order()]);
+    expect(toast.show).toHaveBeenCalledWith(
+      'Unable to redo this order. The cart may have been updated; review it before retrying.',
+      'error',
+      3500,
+    );
+  });
+
+  it('renders avatar previews and invalid media feedback', () => {
+    const file = new File(['image'], 'avatar.png', { type: 'image/png' });
+    mediaService.mediaItems.set([{ file, previewUrl: 'blob:avatar' }]);
+    component.newAvatarUrl.set('blob:new-avatar');
+    component.createForm.controls.media.setErrors({ invalidMedia: true });
+    component.createForm.controls.media.markAsTouched();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('img[alt="New avatar preview"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Allowed media formats');
+
+    (fixture.nativeElement.querySelector('[title="Remove new image"]') as HTMLButtonElement).click();
+    expect(component.newAvatarUrl()).toBeNull();
+    expect(mediaService.removeFiles).toHaveBeenCalled();
+  });
+
+  it('renders the seller avatar actions based on media selection', () => {
+    userService.currentUser.set({ role: 'SELLER' });
+    component.selectTab('products');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Update Avatar');
+
+    mediaService.mediaItems.set([{ file: new File(['image'], 'avatar.png'), previewUrl: 'blob:avatar' }]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Save Avatar');
+  });
+
+  it('loads the analytics matching the current user role', () => {
+    const sellerLoad = vi.spyOn(component, 'loadSellerAnalytics');
+    const clientLoad = vi.spyOn(component, 'loadClientAnalytics');
+
+    userService.currentUser.set({ role: 'SELLER' });
+    component.loadActiveAnalytics();
+    expect(sellerLoad).toHaveBeenCalled();
+
+    userService.currentUser.set({ role: 'CLIENT' });
+    component.loadActiveAnalytics();
+    expect(clientLoad).toHaveBeenCalled();
+  });
+
+  it('exposes order group helpers and product images', () => {
+    const first = order({ totalPrice: 20 });
+    const second = order({ id: 'order-2', totalPrice: 10 });
+
+    expect(component.groupTotal([first, second])).toBe(30);
+    expect(component.groupItemCount([first, second])).toBe(4);
+    expect(component.shippingLine(shippingAddress()))
+      .toBe('1 Main St, Town, 12345, Country');
+    expect(component.productImage(['/media/images/product-1']))
+      .toBe('/api/media/images/product-1');
+    expect(component.productImage(null)).toBe('images/noProductImage.png');
   });
 
 });

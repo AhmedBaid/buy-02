@@ -74,4 +74,48 @@ describe('Login', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent)
       .toContain('The identifications are incorrect.');
   });
+
+  it('renders required validation messages', () => {
+    component.onSubmit();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#email').classList.contains('border-red-500')).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Email is required.');
+    expect(fixture.nativeElement.textContent).toContain('Password is required.');
+  });
+
+  it('toggles the password input type', () => {
+    expect(fixture.nativeElement.querySelector('#password').type).toBe('password');
+
+    component.togglePassword();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#password').type).toBe('text');
+  });
+
+  it('shows a toast for unexpected login failures', () => {
+    authService.loginRequest.mockReturnValue(
+      throwError(() => ({ status: 500, error: { message: 'server down' } })),
+    );
+    component.loginForm.setValue({ email: 'seller@example.com', password: 'password' });
+
+    component.onSubmit();
+
+    expect(userService.SetCurrentUser).toHaveBeenCalledWith(null);
+    expect(toast.show).toHaveBeenCalledWith('server down', 'error', 3500);
+  });
+
+  it('submits through the rendered form', () => {
+    authService.loginRequest.mockReturnValue(of({ token: 'token-1' }));
+    component.loginForm.setValue({ email: 'seller@example.com', password: 'password' });
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('form') as HTMLFormElement)
+      .dispatchEvent(new Event('submit'));
+
+    expect(authService.loginRequest).toHaveBeenCalledWith({
+      email: 'seller@example.com',
+      password: 'password',
+    });
+  });
 });

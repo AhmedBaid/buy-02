@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { OrderProgressStepperComponent } from '../components/order-progress-stepper/order-progress-stepper';
 import { OrderService } from '../../../core/services/order-service/order.service';
@@ -125,5 +125,68 @@ describe('Order detail pages', () => {
     expect(fixture.componentInstance.isLoading()).toBe(false);
     expect(toastService.show).toHaveBeenCalledWith('Order is unavailable.', 'error');
     expect(router.navigate).toHaveBeenCalledWith(['/order-management']);
+  });
+
+  it('renders the loading state while the order request is pending', () => {
+    orderService.getClientOrder.mockReturnValue(new Subject<Order>());
+    const fixture = TestBed.createComponent(OrderTrackingPage);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.tracking-state').textContent)
+      .toContain('Loading your order');
+  });
+
+  it('renders the cancelled state for a tracked order', () => {
+    orderService.getClientOrder.mockReturnValue(of(createOrder('CANCELLED')));
+    const fixture = TestBed.createComponent(OrderTrackingPage);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.cancelled-note').textContent)
+      .toContain('This order was cancelled.');
+    expect(fixture.nativeElement.querySelector('.progress-status')).toBeNull();
+  });
+
+  it('renders the cancelled and final states for seller orders', () => {
+    orderService.getSellerOrder.mockReturnValue(of(createOrder('CANCELLED')));
+    const cancelledFixture = TestBed.createComponent(OrderManagementPage);
+    cancelledFixture.detectChanges();
+
+    expect(cancelledFixture.nativeElement.querySelector('.complete-note').textContent)
+      .toContain('This cancelled order cannot be updated.');
+    expect(cancelledFixture.nativeElement.querySelector('.cancelled-note').textContent)
+      .toContain('This order was cancelled');
+    expect(cancelledFixture.nativeElement.querySelector('.progress-status').textContent)
+      .toContain('Cancelled');
+
+    orderService.getSellerOrder.mockReturnValue(of(createOrder('DELIVERED')));
+    const deliveredFixture = TestBed.createComponent(OrderManagementPage);
+    deliveredFixture.detectChanges();
+
+    expect(deliveredFixture.nativeElement.querySelector('.complete-note').textContent)
+      .toContain('This order has reached its final status.');
+    expect(deliveredFixture.componentInstance.nextActionLabel('DELIVERED')).toBeNull();
+  });
+
+  it('guards and reports seller status updates', () => {
+    const fixture = TestBed.createComponent(OrderManagementPage);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.isUpdating.set(true);
+    component.advanceStatus(component.order()!);
+    expect(orderService.advanceSellerOrderStatus).not.toHaveBeenCalled();
+
+    component.isUpdating.set(false);
+    orderService.advanceSellerOrderStatus.mockReturnValueOnce(
+      throwError(() => ({ error: { message: 'status failed' } })),
+    );
+    component.advanceStatus(component.order()!);
+    expect(toastService.show).toHaveBeenCalledWith('status failed', 'error');
+    expect(component.order()?.status).toBe('PENDING');
+
+    orderService.advanceSellerOrderStatus.mockReturnValueOnce(throwError(() => ({})));
+    component.advanceStatus(component.order()!);
+    expect(toastService.show).toHaveBeenCalledWith(
+      'Unable to update this order. Please try again.', 'error');
   });
 });
