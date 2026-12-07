@@ -205,11 +205,11 @@
 
         <div class="field">
           <label for="price">Price <span>*</span></label>
-          <div class="input-with-prefix"><span>$</span><input type="number" name="price" id="price" min="0.01"
+          <div class="input-with-prefix"><span>M</span><input type="number" name="price" id="price" min="0.01"
               step="0.01" placeholder="0.00" formControlName="price" /></div>
           <small class="error-msg"
             *ngIf="createProductForm.get('price')?.invalid && createProductForm.get('price')?.touched">
-            Price must be between $0.01 and $999,999,999.
+            Price must be between M0.01 and M999,999,999.
           </small>
         </div>
 

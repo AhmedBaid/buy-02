@@ -384,26 +384,27 @@
         </ol>
         }
 
-        <section role="region" aria-labelledby="top-categories-title">
-          <header class="sales-panel-heading">
-            <div>
-              <span class="sales-panel-kicker">Sales mix</span>
-              <h3 id="top-categories-title">Top five categories</h3>
-            </div>
-            <i class="fa-solid fa-layer-group sales-products-trend" aria-hidden="true"></i>
-          </header>
-          @if (topSellingCategories().length === 0) {
-          <p class="sales-products-empty">Category sales will appear as categorized products are ordered.</p>
-          } @else {
-          <ol class="sales-product-list">
-            @for (category of topSellingCategories(); track category; let index = $index) {
-            <li class="sales-product-item">
-              <span class="sales-product-info"><strong>{{ index + 1 }}. {{ category }}</strong></span>
-            </li>
-            }
-          </ol>
+      </div>
+
+      <div class="sales-products-panel" role="region" aria-labelledby="top-categories-title">
+        <header class="sales-panel-heading">
+          <div>
+            <span class="sales-panel-kicker">Sales mix</span>
+            <h3 id="top-categories-title">Top five categories</h3>
+          </div>
+          <i class="fa-solid fa-layer-group sales-products-trend" aria-hidden="true"></i>
+        </header>
+        @if (topSellingCategories().length === 0) {
+        <p class="sales-products-empty">Category sales will appear as categorized products are ordered.</p>
+        } @else {
+        <ol class="sales-product-list">
+          @for (category of topSellingCategories(); track category; let index = $index) {
+          <li class="sales-product-item">
+            <span class="sales-product-info"><strong>{{ index + 1 }}. {{ category }}</strong></span>
+          </li>
           }
-        </section>
+        </ol>
+        }
       </div>
     </div>
     }

@@ -178,14 +178,14 @@ h1 {
 .sales-summary-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: .8rem;
+  gap: .65rem;
   margin-bottom: 1rem;
 }
 
 .sales-summary-card {
   display: grid;
   min-width: 0;
-  padding: 1rem;
+  padding: .75rem;
   background: var(--surface-subtle);
   border: 1px solid var(--border-subtle);
   border-radius: 1rem;
@@ -194,9 +194,9 @@ h1 {
 .sales-summary-icon {
   display: grid;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  margin-bottom: .85rem;
+  width: 1.85rem;
+  height: 1.85rem;
+  margin-bottom: .55rem;
   border-radius: .72rem;
 }
 
@@ -246,15 +246,15 @@ h1 {
 }
 
 .sales-summary-note {
-  margin-top: .45rem;
+  margin-top: .3rem;
   color: var(--text-secondary);
-  font-size: .67rem;
+  font-size: .62rem;
   line-height: 1.4;
 }
 
 .sales-analytics-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(270px, .9fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
   gap: 1rem;
 }
@@ -268,6 +268,7 @@ h1 {
 }
 
 .sales-status-panel {
+  grid-column: 1 / -1;
   color: #f8fafc;
   background:
     radial-gradient(ellipse at 100% 0%, rgb(37 99 235 / .14), transparent 43%),
@@ -312,7 +313,8 @@ h1 {
 
 .sales-status-list {
   display: grid;
-  gap: 1.05rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .8rem;
 }
 
 .sales-status-meta,
@@ -973,7 +975,11 @@ h1 {
 
 @media (max-width: 900px) {
   .sales-analytics-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sales-status-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -1021,6 +1027,14 @@ h1 {
 }
 
 @media (max-width: 620px) {
+  .sales-analytics-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sales-status-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .profile-section {
     width: min(100% - 1rem, 1050px);
     margin-top: 5rem;
@@ -1087,6 +1101,9 @@ h1 {
 }
 
 @media (max-width: 420px) {
+  .sales-status-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
   .order-group-header,
   .order-card-top {

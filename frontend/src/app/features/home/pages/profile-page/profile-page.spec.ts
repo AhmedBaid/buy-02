@@ -130,6 +130,12 @@ describe('ProfilePage', () => {
     expect(component.topSellingProducts()[0].quantitySold).toBe(3);
     expect(component.topSellingCategories()).toEqual(['Electronics', 'Fashion']);
     fixture.detectChanges();
+    const analyticsGrid = fixture.nativeElement.querySelector('.sales-analytics-grid') as HTMLElement;
+    expect(Array.from(analyticsGrid.children).map((panel) => panel.getAttribute('aria-labelledby'))).toEqual([
+      'sales-status-title',
+      'top-products-title',
+      'top-categories-title',
+    ]);
     expect(fixture.nativeElement.querySelector('[aria-labelledby="top-categories-title"]').textContent)
       .toContain('Electronics');
     expect(fixture.nativeElement.querySelector('[aria-labelledby="top-categories-title"]').textContent)
