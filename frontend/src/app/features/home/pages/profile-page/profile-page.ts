@@ -109,6 +109,9 @@ export class ProfilePage implements OnDestroy {
   readonly topSellingProducts = computed(
     () => this.sellerAnalytics()?.topFiveSellingProducts ?? [],
   );
+  readonly topSellingCategories = computed(
+    () => this.sellerAnalytics()?.topFiveSellingCategories ?? [],
+  );
   readonly redoingOrderGroupId = signal<string | null>(null);
   readonly selectedSellerOrderStatus = signal<SellerOrderStatus>('ALL');
   readonly filteredSellerOrders = computed(() => {

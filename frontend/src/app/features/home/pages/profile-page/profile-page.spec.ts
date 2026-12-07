@@ -107,7 +107,7 @@ describe('ProfilePage', () => {
             totalRevenue: 35,
           },
         ],
-        topFiveSellingCategories: [],
+        topFiveSellingCategories: ['Electronics', 'Fashion'],
       }),
     );
 
@@ -128,6 +128,12 @@ describe('ProfilePage', () => {
       cancellationRate: 25,
     });
     expect(component.topSellingProducts()[0].quantitySold).toBe(3);
+    expect(component.topSellingCategories()).toEqual(['Electronics', 'Fashion']);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[aria-labelledby="top-categories-title"]').textContent)
+      .toContain('Electronics');
+    expect(fixture.nativeElement.querySelector('[aria-labelledby="top-categories-title"]').textContent)
+      .toContain('Fashion');
   });
 
   it('returns avatar URL and default avatar', () => {

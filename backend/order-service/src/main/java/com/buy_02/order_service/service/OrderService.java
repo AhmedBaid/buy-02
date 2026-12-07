@@ -105,6 +105,7 @@ public class OrderService {
         OrderItem item = new OrderItem();
         item.setProductId(cartItem.getProductId());
         item.setProductName(product.getName());
+        item.setCategory(product.getCategory());
         item.setProductImage(product.getImageUrls());
         item.setQuantity(cartItem.getQuantity());
         item.setPrice(product.getPrice());

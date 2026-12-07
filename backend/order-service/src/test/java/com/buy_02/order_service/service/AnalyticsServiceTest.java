@@ -21,9 +21,9 @@ class AnalyticsServiceTest {
 
     @Test
     void sellerAnalyticsExcludesCancelledOrdersFromRevenueAndProductTotals() {
-        Order pendingOrder = order(OrderStatus.PENDING, 15.0, item("product-1", 2, 5.0));
-        Order deliveredOrder = order(OrderStatus.DELIVERED, 14.0, item("product-2", 1, 14.0));
-        Order cancelledOrder = order(OrderStatus.CANCELLED, 30.0, item("product-1", 3, 10.0));
+        Order pendingOrder = order(OrderStatus.PENDING, 15.0, item("product-1", 2, 5.0, "Electronics"));
+        Order deliveredOrder = order(OrderStatus.DELIVERED, 14.0, item("product-2", 1, 14.0, "Fashion"));
+        Order cancelledOrder = order(OrderStatus.CANCELLED, 30.0, item("product-1", 3, 10.0, "Beauty"));
         when(orderRepository.findAllBySellerId("seller"))
                 .thenReturn(List.of(pendingOrder, deliveredOrder, cancelledOrder));
 
@@ -35,7 +35,25 @@ class AnalyticsServiceTest {
         assertEquals(1, analytics.getTotalCancelledOrders());
         assertEquals(100.0 / 3.0, analytics.getCancellationRate());
         assertEquals("product-1", analytics.getTopFiveSellingProducts().get(0).getProductId());
-        assertEquals(List.of(), analytics.getTopFiveSellingCategories());
+        assertEquals(List.of("Electronics", "Fashion"), analytics.getTopFiveSellingCategories());
+    }
+
+    @Test
+    void sellerAnalyticsReturnsFiveCategoriesRankedByQuantitySold() {
+        Order order = order(OrderStatus.PENDING, 28.0,
+                item("product-1", 3, 1.0, "Electronics"),
+                item("product-2", 5, 1.0, "Fashion"),
+                item("product-3", 2, 1.0, "Home"),
+                item("product-4", 1, 1.0, "Beauty"),
+                item("product-5", 4, 1.0, "Sports"),
+                item("product-6", 6, 1.0, "Books"),
+                item("product-7", 7, 1.0, "Games"));
+        when(orderRepository.findAllBySellerId("seller")).thenReturn(List.of(order));
+
+        SellerAnalytics analytics = analyticsService.getSellerAnalytics("seller");
+
+        assertEquals(List.of("Games", "Books", "Fashion", "Sports", "Electronics"),
+                analytics.getTopFiveSellingCategories());
     }
 
     @Test
@@ -56,18 +74,23 @@ class AnalyticsServiceTest {
         assertEquals(List.of(), analytics.getTopFiveFavoriteCategories());
     }
 
-    private Order order(OrderStatus status, double totalPrice, OrderItem item) {
+    private Order order(OrderStatus status, double totalPrice, OrderItem... items) {
         Order order = new Order();
         order.setStatus(status);
         order.setTotalPrice(totalPrice);
-        order.setItems(List.of(item));
+        order.setItems(List.of(items));
         return order;
     }
 
     private OrderItem item(String productId, long quantity, double price) {
+        return item(productId, quantity, price, "Electronics");
+    }
+
+    private OrderItem item(String productId, long quantity, double price, String category) {
         OrderItem item = new OrderItem();
         item.setProductId(productId);
         item.setProductName(productId);
+        item.setCategory(category);
         item.setQuantity(quantity);
         item.setPrice(price);
         return item;

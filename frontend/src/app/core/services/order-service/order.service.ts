@@ -21,6 +21,7 @@ export interface Order {
 export interface OrderItem {
   productId: string;
   productName: string;
+  category?: string | null;
   productImage: string[];
   quantity: number;
   price: number;

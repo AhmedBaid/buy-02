@@ -32,6 +32,7 @@ public class AnalyticsService {
         List<Order> orders = orderRepository.findAllBySellerId(userId);
         SellerAnalytics analytics = new SellerAnalytics();
         Map<String, ProductTotals> productTotals = new LinkedHashMap<>();
+        Map<String, Long> categoryTotals = new LinkedHashMap<>();
         BigDecimal totalRevenue = BigDecimal.ZERO;
         long productsSold = 0;
         long pending = 0;
@@ -60,6 +61,7 @@ public class AnalyticsService {
                 long quantity = itemQuantity(item);
                 productsSold += quantity;
                 addProductTotals(productTotals, item, quantity);
+                addCategoryTotals(categoryTotals, item.getCategory(), quantity);
             }
         }
 
@@ -73,7 +75,7 @@ public class AnalyticsService {
         analytics.setTotalCancelledOrders(cancelled);
         analytics.setCancellationRate(orders.isEmpty() ? 0.0 : cancelled * 100.0 / orders.size());
         analytics.setTopFiveSellingProducts(toTopSellingProducts(productTotals));
-        analytics.setTopFiveSellingCategories(List.of());
+        analytics.setTopFiveSellingCategories(toTopSellingCategories(categoryTotals));
         return analytics;
     }
 
@@ -145,6 +147,22 @@ public class AnalyticsService {
         ProductTotals product = totals.computeIfAbsent(item.getProductId(), ignored -> new ProductTotals(item));
         product.quantity += quantity;
         product.revenue = product.revenue.add(itemAmount(item, quantity));
+    }
+
+    private void addCategoryTotals(Map<String, Long> totals, String category, long quantity) {
+        if (category == null || category.isBlank() || quantity == 0) {
+            return;
+        }
+        totals.merge(category, quantity, Long::sum);
+    }
+
+    private List<String> toTopSellingCategories(Map<String, Long> totals) {
+        return totals.entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue().reversed()
+                        .thenComparing(Map.Entry.comparingByKey()))
+                .limit(5)
+                .map(Map.Entry::getKey)
+                .toList();
     }
 
     private List<TopSellingProduct> toTopSellingProducts(Map<String, ProductTotals> totals) {
