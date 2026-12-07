@@ -16,6 +16,7 @@ import {
 } from '../../../../core/services/adresse-service/address.service';
 import { CartItemResponse, CartService } from '../../../../core/services/cart-service/cart.service';
 import {
+  ClientAnalytics,
   Order,
   OrderService,
   SellerAnalytics,
@@ -48,6 +49,25 @@ interface SellerStatusMetric {
   percentage: number;
 }
 
+interface AnalyticsSummaryCard {
+  label: string;
+  value: number;
+  format: string;
+  suffix: string;
+  note: string;
+  icon: string;
+  iconClass: string;
+}
+
+interface AnalyticsProduct {
+  productId: string;
+  productName: string;
+  images: string[] | null;
+  quantity: number;
+  quantityLabel: string;
+  amount: number;
+}
+
 @Component({
   imports: [CommonModule, ReactiveFormsModule, RouterLink, DashboardPage, AddressPanelComponent],
   selector: 'app-profile-page',
@@ -62,6 +82,11 @@ export class ProfilePage implements OnDestroy {
   readonly activeTab = signal<ProfileTab>(
     this.userService.currentUser()?.role === 'SELLER' ? 'products' : 'addresses',
   );
+  readonly isAnalyticsTab = computed(
+    () =>
+      (this.isSeller && this.activeTab() === 'sales-analytics') ||
+      (!this.isSeller && this.activeTab() === 'customer-analytics'),
+  );
   newAvatarUrl = signal<string | undefined | null>(this.userService.currentUser()?.avatar);
   mediaService = inject(MediaService);
   toastService = inject(ToastService);
@@ -71,6 +96,7 @@ export class ProfilePage implements OnDestroy {
   readonly clientOrderGroups = signal<Order[][]>([]);
   readonly sellerOrders = signal<Order[]>([]);
   readonly sellerAnalytics = signal<SellerAnalytics | null>(null);
+  readonly clientAnalytics = signal<ClientAnalytics | null>(null);
   readonly sellerStatusDistribution = computed<SellerStatusMetric[]>(() => {
     const analytics = this.sellerAnalytics();
     const totalOrders = analytics?.totalOrders ?? 0;
@@ -112,6 +138,182 @@ export class ProfilePage implements OnDestroy {
   readonly topSellingCategories = computed(
     () => this.sellerAnalytics()?.topFiveSellingCategories ?? [],
   );
+  readonly clientStatusDistribution = computed<SellerStatusMetric[]>(() => {
+    const analytics = this.clientAnalytics();
+    const totalOrders = analytics?.totalFulfillmentOrders ?? 0;
+    const statuses: {
+      status: AnalyticsOrderStatus;
+      label: string;
+      countField: AnalyticsCountField;
+    }[] = [
+      { status: 'DELIVERED', label: 'Delivered', countField: 'totalDeliveredOrders' },
+      { status: 'PENDING', label: 'Pending', countField: 'totalPendingOrders' },
+      { status: 'CONFIRMED', label: 'Confirmed', countField: 'totalConfirmedOrders' },
+      { status: 'PROCESSING', label: 'Processing', countField: 'totalProcessingOrders' },
+      { status: 'CANCELLED', label: 'Cancelled', countField: 'totalCancelledOrders' },
+    ];
+
+    return statuses.map(({ status, label, countField }) => {
+      const count = analytics?.[countField] ?? 0;
+      return {
+        status,
+        label,
+        count,
+        percentage: totalOrders === 0 ? 0 : (count / totalOrders) * 100,
+      };
+    });
+  });
+  readonly analyticsStatusDistribution = computed(() =>
+    this.isSeller ? this.sellerStatusDistribution() : this.clientStatusDistribution(),
+  );
+  readonly analyticsStatusTotal = computed(() =>
+    this.isSeller
+      ? this.sellerAnalyticsSummary().totalOrders
+      : (this.clientAnalytics()?.totalFulfillmentOrders ?? 0),
+  );
+  readonly analyticsSummaryCards = computed<AnalyticsSummaryCard[]>(() => {
+    if (this.isSeller) {
+      const summary = this.sellerAnalyticsSummary();
+      return [
+        {
+          label: 'Sales revenue',
+          value: summary.revenue,
+          format: '1.2-2',
+          suffix: 'MAD',
+          note: 'Excludes cancelled orders',
+          icon: 'fa-solid fa-wallet',
+          iconClass: 'revenue-icon',
+        },
+        {
+          label: 'Total orders',
+          value: summary.totalOrders,
+          format: '1.0-0',
+          suffix: '',
+          note: 'Seller orders received',
+          icon: 'fa-solid fa-receipt',
+          iconClass: 'orders-icon',
+        },
+        {
+          label: 'Products sold',
+          value: summary.productsSold,
+          format: '1.0-0',
+          suffix: '',
+          note: 'Items in non-cancelled orders',
+          icon: 'fa-solid fa-box-open',
+          iconClass: 'products-icon',
+        },
+        {
+          label: 'Cancellation rate',
+          value: summary.cancellationRate,
+          format: '1.0-1',
+          suffix: '%',
+          note: 'Cancelled orders / all orders',
+          icon: 'fa-solid fa-arrow-trend-down',
+          iconClass: 'cancellation-icon',
+        },
+      ];
+    }
+
+    const analytics = this.clientAnalytics();
+    const totalFulfillmentOrders = analytics?.totalFulfillmentOrders ?? 0;
+    const cancelledOrders = analytics?.totalCancelledOrders ?? 0;
+    return [
+      {
+        label: 'Total spent',
+        value: analytics?.totalSpent ?? 0,
+        format: '1.2-2',
+        suffix: 'MAD',
+        note: 'Excludes cancelled orders',
+        icon: 'fa-solid fa-wallet',
+        iconClass: 'revenue-icon',
+      },
+      {
+        label: 'Orders placed',
+        value: analytics?.totalOrders ?? 0,
+        format: '1.0-0',
+        suffix: '',
+        note: 'Unique checkouts',
+        icon: 'fa-solid fa-receipt',
+        iconClass: 'orders-icon',
+      },
+      {
+        label: 'Products purchased',
+        value: analytics?.totalProductsPurchased ?? 0,
+        format: '1.0-0',
+        suffix: '',
+        note: 'Items in non-cancelled orders',
+        icon: 'fa-solid fa-box-open',
+        iconClass: 'products-icon',
+      },
+      {
+        label: 'Cancelled orders',
+        value: cancelledOrders,
+        format: '1.0-0',
+        suffix: '',
+        note: `Across ${totalFulfillmentOrders} seller shipments`,
+        icon: 'fa-solid fa-arrow-trend-down',
+        iconClass: 'cancellation-icon',
+      },
+    ];
+  });
+  readonly analyticsTopProducts = computed<AnalyticsProduct[]>(() => {
+    if (this.isSeller) {
+      return this.topSellingProducts().map((product) => ({
+        productId: product.productId,
+        productName: product.productName,
+        images: product.images,
+        quantity: product.quantitySold,
+        quantityLabel: 'sold',
+        amount: product.totalRevenue,
+      }));
+    }
+
+    return (this.clientAnalytics()?.topFivePurchasedProducts ?? []).map((product) => ({
+      productId: product.productId,
+      productName: product.productName,
+      images: product.images,
+      quantity: product.quantityPurchased,
+      quantityLabel: 'purchased',
+      amount: product.totalSpent,
+    }));
+  });
+  readonly analyticsTopCategories = computed(() =>
+    this.isSeller
+      ? this.topSellingCategories()
+      : (this.clientAnalytics()?.topFiveFavoriteCategories ?? []),
+  );
+  readonly analyticsLoading = computed(() =>
+    this.isSeller ? this.isLoadingAnalytics() : this.isLoadingClientAnalytics(),
+  );
+  readonly analyticsError = computed(() =>
+    this.isSeller ? this.sellerAnalyticsError() : this.clientAnalyticsError(),
+  );
+  readonly analyticsHasData = computed(() =>
+    this.isSeller
+      ? this.sellerAnalyticsSummary().totalOrders > 0
+      : (this.clientAnalytics()?.totalOrders ?? 0) > 0,
+  );
+  readonly analyticsTitle = computed(() => (this.isSeller ? 'Sales analytics' : 'Customer analytics'));
+  readonly analyticsDescription = computed(() =>
+    this.isSeller
+      ? 'Track order health, revenue, and your best-selling products.'
+      : 'Review your spending, orders, and favorite products.',
+  );
+  readonly analyticsEmptyMessage = computed(() =>
+    this.isSeller
+      ? 'Your order and sales insights will appear here as soon as customers place orders.'
+      : 'Your purchase insights will appear here after you place an order.',
+  );
+  readonly analyticsProductsEmptyMessage = computed(() =>
+    this.isSeller
+      ? 'Product details are not available for these orders.'
+      : 'Product details are not available for these purchases.',
+  );
+  readonly analyticsCategoriesEmptyMessage = computed(() =>
+    this.isSeller
+      ? 'Category sales will appear as categorized products are ordered.'
+      : 'Favorite categories will appear as you purchase categorized products.',
+  );
   readonly redoingOrderGroupId = signal<string | null>(null);
   readonly selectedSellerOrderStatus = signal<SellerOrderStatus>('ALL');
   readonly filteredSellerOrders = computed(() => {
@@ -131,6 +333,8 @@ export class ProfilePage implements OnDestroy {
   readonly isLoadingOrders = signal(false);
   readonly isLoadingAnalytics = signal(false);
   readonly sellerAnalyticsError = signal(false);
+  readonly isLoadingClientAnalytics = signal(false);
+  readonly clientAnalyticsError = signal(false);
   readonly viewingOrder = signal<Order | null>(null);
   readonly viewingShippingAddress = signal<ShippingAddress | null>(null);
 
@@ -141,6 +345,8 @@ export class ProfilePage implements OnDestroy {
       this.activeTab.set(tab);
       if (tab === 'sales-analytics') {
         this.loadSellerAnalytics();
+      } else if (tab === 'customer-analytics') {
+        this.loadClientAnalytics();
       } else if (tab === 'order-management' || tab === 'order-tracking') {
         this.loadOrders();
       }
@@ -163,6 +369,8 @@ export class ProfilePage implements OnDestroy {
     this.activeTab.set(tab);
     if (tab === 'sales-analytics') {
       this.loadSellerAnalytics();
+    } else if (tab === 'customer-analytics') {
+      this.loadClientAnalytics();
     } else if (tab === 'order-management' || tab === 'order-tracking') {
       this.loadOrders();
     }
@@ -187,6 +395,35 @@ export class ProfilePage implements OnDestroy {
           );
         },
       });
+  }
+
+  loadClientAnalytics(): void {
+    if (this.isLoadingClientAnalytics()) return;
+
+    this.isLoadingClientAnalytics.set(true);
+    this.clientAnalyticsError.set(false);
+    this.orderService
+      .getClientAnalytics()
+      .pipe(finalize(() => this.isLoadingClientAnalytics.set(false)))
+      .subscribe({
+        next: (analytics) => this.clientAnalytics.set(analytics),
+        error: (error) => {
+          this.clientAnalyticsError.set(true);
+          this.toastService.show(
+            error.error?.message || 'Unable to load customer analytics.',
+            'error',
+            3500,
+          );
+        },
+      });
+  }
+
+  loadActiveAnalytics(): void {
+    if (this.isSeller) {
+      this.loadSellerAnalytics();
+    } else {
+      this.loadClientAnalytics();
+    }
   }
 
   setSellerOrderStatus(event: Event): void {

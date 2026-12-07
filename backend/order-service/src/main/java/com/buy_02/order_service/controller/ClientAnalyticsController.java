@@ -2,6 +2,7 @@ package com.buy_02.order_service.controller;
 
 import java.security.Principal;
 
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -19,6 +20,7 @@ public class ClientAnalyticsController {
         this.analyticsService = analyticsService;
     }
 
+    @GetMapping
     public ClientAnalytics getClientAnalytics(Principal principal) {
         String userId = principal.getName();
         return analyticsService.getClientAnalytics(userId);

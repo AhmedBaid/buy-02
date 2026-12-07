@@ -61,6 +61,21 @@ describe('ProfilePage', () => {
           topFiveSellingCategories: [],
         }),
       ),
+      getClientAnalytics: vi.fn().mockReturnValue(
+        of({
+          totalSpent: 0,
+          totalOrders: 0,
+          totalFulfillmentOrders: 0,
+          totalProductsPurchased: 0,
+          totalPendingOrders: 0,
+          totalConfirmedOrders: 0,
+          totalProcessingOrders: 0,
+          totalDeliveredOrders: 0,
+          totalCancelledOrders: 0,
+          topFivePurchasedProducts: [],
+          topFiveFavoriteCategories: [],
+        }),
+      ),
     };
     await TestBed.configureTestingModule({
       imports: [ProfilePage],
@@ -140,6 +155,61 @@ describe('ProfilePage', () => {
       .toContain('Electronics');
     expect(fixture.nativeElement.querySelector('[aria-labelledby="top-categories-title"]').textContent)
       .toContain('Fashion');
+  });
+
+  it('fetches and renders customer analytics using the seller analytics layout', () => {
+    userService.currentUser.set({ role: 'CLIENT' });
+    orderService.getClientAnalytics.mockReturnValue(
+      of({
+        totalSpent: 42,
+        totalOrders: 1,
+        totalFulfillmentOrders: 2,
+        totalProductsPurchased: 3,
+        totalPendingOrders: 1,
+        totalConfirmedOrders: 0,
+        totalProcessingOrders: 0,
+        totalDeliveredOrders: 1,
+        totalCancelledOrders: 0,
+        topFivePurchasedProducts: [
+          {
+            productId: 'product-1',
+            productName: 'Keyboard',
+            description: null,
+            images: [],
+            quantityPurchased: 3,
+            totalSpent: 42,
+          },
+        ],
+        topFiveFavoriteCategories: ['Electronics'],
+      }),
+    );
+
+    component.selectTab('customer-analytics');
+
+    expect(orderService.getClientAnalytics).toHaveBeenCalledOnce();
+    expect(component.clientStatusDistribution()).toEqual([
+      { status: 'DELIVERED', label: 'Delivered', count: 1, percentage: 50 },
+      { status: 'PENDING', label: 'Pending', count: 1, percentage: 50 },
+      { status: 'CONFIRMED', label: 'Confirmed', count: 0, percentage: 0 },
+      { status: 'PROCESSING', label: 'Processing', count: 0, percentage: 0 },
+      { status: 'CANCELLED', label: 'Cancelled', count: 0, percentage: 0 },
+    ]);
+    expect(component.analyticsTopProducts()[0]).toMatchObject({
+      productName: 'Keyboard',
+      quantity: 3,
+      quantityLabel: 'purchased',
+      amount: 42,
+    });
+    expect(component.analyticsTopCategories()).toEqual(['Electronics']);
+
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.analytics-layout')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#top-products-title').textContent)
+      .toContain('purchased');
+    expect(fixture.nativeElement.querySelector('#top-categories-title').textContent)
+      .toContain('favorite');
+    expect(fixture.nativeElement.querySelector('[aria-labelledby="top-categories-title"]').textContent)
+      .toContain('Electronics');
   });
 
   it('returns avatar URL and default avatar', () => {

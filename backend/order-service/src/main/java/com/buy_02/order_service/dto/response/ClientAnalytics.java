@@ -11,7 +11,19 @@ public class ClientAnalytics {
 
     private long totalOrders;
 
+    private long totalFulfillmentOrders;
+
     private long totalProductsPurchased;
+
+    private long totalPendingOrders;
+
+    private long totalConfirmedOrders;
+
+    private long totalProcessingOrders;
+
+    private long totalDeliveredOrders;
+
+    private long totalCancelledOrders;
 
     private List<TopPurchasedProduct> topFivePurchasedProducts;
 

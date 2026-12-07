@@ -69,9 +69,12 @@ class AnalyticsServiceTest {
 
         assertEquals(12, analytics.getTotalSpent());
         assertEquals(1, analytics.getTotalOrders());
+        assertEquals(2, analytics.getTotalFulfillmentOrders());
         assertEquals(2, analytics.getTotalProductsPurchased());
+        assertEquals(1, analytics.getTotalDeliveredOrders());
+        assertEquals(1, analytics.getTotalCancelledOrders());
         assertEquals("product-1", analytics.getTopFivePurchasedProducts().get(0).getProductId());
-        assertEquals(List.of(), analytics.getTopFiveFavoriteCategories());
+        assertEquals(List.of("Electronics"), analytics.getTopFiveFavoriteCategories());
     }
 
     private Order order(OrderStatus status, double totalPrice, OrderItem... items) {

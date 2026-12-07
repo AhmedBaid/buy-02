@@ -83,10 +83,26 @@ public class AnalyticsService {
         List<Order> orders = orderRepository.findAllByUserId(userId);
         ClientAnalytics analytics = new ClientAnalytics();
         Map<String, ProductTotals> productTotals = new LinkedHashMap<>();
+        Map<String, Long> categoryTotals = new LinkedHashMap<>();
         BigDecimal totalSpent = BigDecimal.ZERO;
         long productsPurchased = 0;
+        long pending = 0;
+        long confirmed = 0;
+        long processing = 0;
+        long delivered = 0;
+        long cancelled = 0;
 
         for (Order order : orders) {
+            if (order.getStatus() != null) {
+                switch (order.getStatus()) {
+                    case PENDING -> pending++;
+                    case CONFIRMED -> confirmed++;
+                    case PROCESSING -> processing++;
+                    case DELIVERED -> delivered++;
+                    case CANCELLED -> cancelled++;
+                }
+            }
+
             if (order.getStatus() == OrderStatus.CANCELLED) {
                 continue;
             }
@@ -96,6 +112,7 @@ public class AnalyticsService {
                 long quantity = itemQuantity(item);
                 productsPurchased += quantity;
                 addProductTotals(productTotals, item, quantity);
+                addCategoryTotals(categoryTotals, item.getCategory(), quantity);
             }
         }
 
@@ -109,9 +126,15 @@ public class AnalyticsService {
 
         analytics.setTotalSpent(totalSpent.longValue());
         analytics.setTotalOrders(orderGroupIds.size() + ungroupedOrders);
+        analytics.setTotalFulfillmentOrders(orders.size());
         analytics.setTotalProductsPurchased(productsPurchased);
+        analytics.setTotalPendingOrders(pending);
+        analytics.setTotalConfirmedOrders(confirmed);
+        analytics.setTotalProcessingOrders(processing);
+        analytics.setTotalDeliveredOrders(delivered);
+        analytics.setTotalCancelledOrders(cancelled);
         analytics.setTopFivePurchasedProducts(toTopPurchasedProducts(productTotals));
-        analytics.setTopFiveFavoriteCategories(List.of());
+        analytics.setTopFiveFavoriteCategories(toTopSellingCategories(categoryTotals));
         return analytics;
     }
 
