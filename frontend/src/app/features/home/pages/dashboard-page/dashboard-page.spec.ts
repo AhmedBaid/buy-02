@@ -6,6 +6,7 @@ import { DashboardPage } from './dashboard-page';
 import { ProductService } from '../../../../core/services/product-service/product.service';
 import { ToastService } from '../../../../core/services/toast-service/toast.service';
 import { Filevalidator } from '../../../../core/utils/getRealMimeType';
+import { UserService } from '../../../../core/services/user-service/user.service';
 
 describe('DashboardPage', () => {
   let component: DashboardPage;
@@ -32,6 +33,7 @@ describe('DashboardPage', () => {
         { provide: ProductService, useValue: productService },
         { provide: ToastService, useValue: toast },
         { provide: Filevalidator, useValue: validator },
+        { provide: UserService, useValue: { currentUser: signal({ role: 'SELLER' }) } },
       ],
     }).compileComponents();
 
@@ -211,5 +213,77 @@ describe('DashboardPage', () => {
 
     expect(component.editingProduct()).toBeNull();
     expect(component.deletingProduct()).toBeNull();
+  });
+
+  it('renders the product grid and supports embedded/title input toggles', () => {
+    fixture.detectChanges();
+    productService.products.set([{
+      id: 'p-1', name: 'Phone', description: 'A phone', price: 10, quantity: 2,
+      category: 'Electronics', imageUrls: [], currentMediaIndex: 0,
+    }]);
+    fixture.componentRef.setInput('showTitle', false);
+    fixture.componentRef.setInput('embedded', true);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('app-product-card')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('.page-title')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.product-container').classList.contains('embedded')).toBe(true);
+    expect(fixture.nativeElement.querySelector('.no-products-message')).toBeNull();
+  });
+
+  it('renders loading and empty product states', () => {
+    fixture.detectChanges();
+    component.isLoading = true;
+    productService.products.set([]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.loading-spinner')).not.toBeNull();
+
+    component.isLoading = false;
+    productService.products.set([]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.no-products-message').textContent)
+      .toContain('No products available.');
+  });
+
+  it('renders the edit modal with media and category controls', () => {
+    const product: any = {
+      id: 'p-1', name: 'Phone', description: 'A phone', price: 10, quantity: 2,
+      category: 'Electronics', imageUrls: ['/media/images/old-id'],
+    };
+
+    component.editProduct(product);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#edit-product-title').textContent).toContain('Edit Product');
+    expect(fixture.nativeElement.querySelectorAll('.media-edit-item')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelectorAll('.category-button')).toHaveLength(8);
+
+    (fixture.nativeElement.querySelector('.category-button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.editProductForm.get('category')?.value).toBe(component.productCategories[0]);
+
+    component.editProductForm.patchValue({ name: '' });
+    component.editProductForm.get('name')?.markAsTouched();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.error-msg').textContent)
+      .toContain('A product name is required');
+
+    (fixture.nativeElement.querySelector('.modal-actions button[type="button"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.editingProduct()).toBeNull();
+  });
+
+  it('renders and cancels the delete confirmation dialog', () => {
+    const product: any = { id: 'p-1', name: 'Phone' };
+
+    component.deleteProduct(product);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.confirm-dialog').textContent)
+      .toContain('Delete Product ?');
+
+    (fixture.nativeElement.querySelector('.btn-cancel') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.deletingProduct()).toBeNull();
+    expect(fixture.nativeElement.querySelector('.confirm-overlay')).toBeNull();
   });
 });

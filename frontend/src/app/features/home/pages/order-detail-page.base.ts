@@ -38,7 +38,7 @@ export abstract class OrderDetailPageBase implements OnInit {
           this.order.set(null);
           this.isLoading.set(false);
           this.toastService.show('Invalid order ID. Please try again.', 'error');
-          this.router.navigate([this.ordersRoute]);
+          void this.router.navigate([this.ordersRoute]);
           return;
         }
 
@@ -61,7 +61,7 @@ export abstract class OrderDetailPageBase implements OnInit {
             error.error?.message || 'We could not load this order. Please try again.',
             'error',
           );
-          this.router.navigate([this.ordersRoute]);
+          void this.router.navigate([this.ordersRoute]);
         },
       });
   }

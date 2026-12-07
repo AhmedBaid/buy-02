@@ -114,4 +114,81 @@ describe('Register', () => {
     expect(component.backendError()).toBeNull();
     expect(toast.show).toHaveBeenCalledWith('Something went wrong', 'error', 3500);
   });
+
+  it('renders required and length validation messages', () => {
+    component.registerForm.setValue({ name: 'A', email: 'bad', role: 'SELLER', password: '123' });
+    component.onSubmit();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Full name must be at least 2 characters long.');
+    expect(fixture.nativeElement.textContent).toContain('Please enter a valid email address.');
+    expect(fixture.nativeElement.textContent).toContain('Password must be at least 6 characters long.');
+  });
+
+  it('renders server-side field errors', () => {
+    authService.registerRequest.mockReturnValue(throwError(() => ({
+      status: 400,
+      error: { name: 'Name is already used', email: 'Email is invalid', password: 'Password is weak' },
+    })));
+    component.registerForm.setValue({
+      name: 'Seller One', email: 'seller@example.com', role: 'SELLER', password: 'password123',
+    });
+
+    component.onSubmit();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Name is already used');
+    expect(fixture.nativeElement.textContent).toContain('Email is invalid');
+    expect(fixture.nativeElement.textContent).toContain('Password is weak');
+  });
+
+  it('renders the duplicate-email backend error', () => {
+    authService.registerRequest.mockReturnValue(throwError(() => ({
+      status: 409,
+      error: { detail: 'Email already exists' },
+    })));
+    component.registerForm.setValue({
+      name: 'Seller One', email: 'seller@example.com', role: 'SELLER', password: 'password123',
+    });
+
+    component.onSubmit();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Email already exists');
+  });
+
+  it('toggles the password input and selects roles from the rendered buttons', () => {
+    expect(fixture.nativeElement.querySelector('#password').type).toBe('password');
+
+    (fixture.nativeElement.querySelector('[aria-label="Show password"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#password').type).toBe('text');
+    expect(fixture.nativeElement.querySelector('[aria-label="Hide password"]')).not.toBeNull();
+
+    const buttons = fixture.nativeElement.querySelectorAll('button[type="button"]');
+    (buttons[1] as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(component.selectedRole()).toBe('CLIENT');
+    expect((buttons[1] as HTMLButtonElement).classList.contains('bg-orange-500')).toBe(true);
+    expect((buttons[0] as HTMLButtonElement).classList.contains('bg-white')).toBe(true);
+  });
+
+  it('submits through the rendered form', () => {
+    authService.registerRequest.mockReturnValue(of({ token: 'token-2' }));
+    component.registerForm.setValue({
+      name: 'Seller One', email: 'seller@example.com', role: 'SELLER', password: 'password123',
+    });
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('form') as HTMLFormElement)
+      .dispatchEvent(new Event('submit'));
+
+    expect(authService.registerRequest).toHaveBeenCalledWith({
+      name: 'Seller One',
+      email: 'seller@example.com',
+      role: 'SELLER',
+      password: 'password123',
+    });
+  });
 });
