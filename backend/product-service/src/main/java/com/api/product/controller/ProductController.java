@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.api.product.dto.ProductRequest;
 import com.api.product.dto.ProductResponse;
 import com.api.product.dto.ProductStockResponse;
+import com.api.product.model.ProductCategory;
 import com.api.product.service.ProductService;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -39,8 +40,12 @@ public class ProductController {
 
     @GetMapping
     public PagedModel<ProductResponse> list(
-            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return new PagedModel<>(service.list(pageable));
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) ProductCategory category,
+            @RequestParam(required = false) Double minPrice,
+            @RequestParam(required = false) Double maxPrice) {
+        return new PagedModel<>(service.search(pageable, name, category, minPrice, maxPrice));
     }
 
     @SecurityRequirement(name = "bearerAuth")

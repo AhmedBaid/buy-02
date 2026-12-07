@@ -44,7 +44,30 @@ describe('ProductsPage', () => {
   it('fetches public products', () => {
     component.fetchProducts();
 
-    expect(productService.getProducts).toHaveBeenCalledWith(0, 20);
+    expect(productService.getProducts).toHaveBeenCalledWith(0, 20, 'createdAt,desc', {
+      name: '',
+      category: undefined,
+      minPrice: undefined,
+      maxPrice: undefined,
+    });
+  });
+
+  it('resets paging and requests the combined search filters', () => {
+    component.nameQuery = 'keyboard';
+    component.selectedCategory = 'Electronics';
+    component.minPrice = 100;
+    component.maxPrice = 500;
+    component.sort = 'price,asc';
+
+    component.applyFilters();
+
+    expect(component.currentPage).toBe(0);
+    expect(productService.getProducts).toHaveBeenCalledWith(0, 20, 'price,asc', {
+      name: 'keyboard',
+      category: 'Electronics',
+      minPrice: 100,
+      maxPrice: 500,
+    });
   });
 
   it('initializes the list and avoids duplicate or exhausted loads', () => {

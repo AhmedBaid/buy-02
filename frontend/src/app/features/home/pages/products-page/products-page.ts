@@ -1,13 +1,19 @@
 import { Component, inject } from '@angular/core';
-import { ProductService } from '../../../../core/services/product-service/product.service';
+import { DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ProductSearchFilters, ProductService } from '../../../../core/services/product-service/product.service';
 import { ToastService } from '../../../../core/services/toast-service/toast.service';
 import { PaginatedProductsPage } from '../paginated-products-page';
 import { ProductCardComponent } from '../../components/product-card/product-card';
 import { CartService } from '../../../../core/services/cart-service/cart.service';
-import { ProductResponse } from '../../../../core/shared/interfaces/Product';
+import {
+  PRODUCT_CATEGORIES,
+  ProductResponse,
+} from '../../../../core/shared/interfaces/Product';
+import type { ProductCategory } from '../../../../core/shared/interfaces/Product';
 
 @Component({
-  imports: [ProductCardComponent],
+  imports: [DecimalPipe, FormsModule, ProductCardComponent],
   selector: 'app-products-page',
   styleUrl: './products-page.css',
   templateUrl: './products-page.html',
@@ -17,12 +23,49 @@ export class ProductsPage extends PaginatedProductsPage {
   toastService = inject(ToastService);
   private cartService = inject(CartService);
   products = this.productService.allProducts;
+  readonly productCategories = PRODUCT_CATEGORIES;
+  readonly priceSliderMax = 100_000;
+  nameQuery = '';
+  selectedCategory: ProductCategory | '' = '';
+  minPrice = 0;
+  maxPrice = this.priceSliderMax;
+  sort = 'createdAt,desc';
+
   protected requestProducts(page: number, size: number) {
-    return this.productService.getProducts(page, size);
+    const filters: ProductSearchFilters = {
+      name: this.nameQuery,
+      category: this.selectedCategory || undefined,
+      minPrice: this.minPrice > 0 ? this.minPrice : undefined,
+      maxPrice: this.maxPrice < this.priceSliderMax ? this.maxPrice : undefined,
+    };
+    return this.productService.getProducts(page, size, this.sort, filters);
   }
 
   protected showFetchError(message: string): void {
     this.toastService.show(message, 'error', 3500);
+  }
+
+  applyFilters(): void {
+    this.refreshProducts();
+  }
+
+  clearFilters(): void {
+    this.nameQuery = '';
+    this.selectedCategory = '';
+    this.minPrice = 0;
+    this.maxPrice = this.priceSliderMax;
+    this.sort = 'createdAt,desc';
+    this.refreshProducts();
+  }
+
+  updateMinPrice(event: Event): void {
+    const value = Number((event.target as HTMLInputElement).value);
+    this.minPrice = Math.min(value, this.maxPrice);
+  }
+
+  updateMaxPrice(event: Event): void {
+    const value = Number((event.target as HTMLInputElement).value);
+    this.maxPrice = Math.max(value, this.minPrice);
   }
 
   addToCart(product: ProductResponse): void {

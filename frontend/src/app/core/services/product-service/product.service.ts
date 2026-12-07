@@ -13,6 +13,13 @@ export interface CreateProductRequest {
   category: ProductCategory;
 }
 
+export interface ProductSearchFilters {
+  name?: string;
+  category?: ProductCategory;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
 export interface MediaResponse {
   id: string;
   url: string;
@@ -31,11 +38,18 @@ export class ProductService {
     page: number = 0,
     size: number = 20,
     sort: string = 'createdAt,desc',
+    filters: ProductSearchFilters = {},
   ): Observable<PagedResponse<ProductResponse>> {
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString())
       .set('sort', sort);
+
+    const name = filters.name?.trim();
+    if (name) params = params.set('name', name);
+    if (filters.category) params = params.set('category', filters.category);
+    if (filters.minPrice !== undefined) params = params.set('minPrice', filters.minPrice.toString());
+    if (filters.maxPrice !== undefined) params = params.set('maxPrice', filters.maxPrice.toString());
 
     return this.http.get<PagedResponse<ProductResponse>>(API_URL + '/products', { params });
   }

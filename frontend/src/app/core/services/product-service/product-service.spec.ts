@@ -29,6 +29,23 @@ describe('ProductService', () => {
     request.flush({ content: [] });
   });
 
+  it('sends search and combined category and price filters', () => {
+    service.getProducts(0, 20, 'price,asc', {
+      name: 'keyboard',
+      category: 'Electronics',
+      minPrice: 100,
+      maxPrice: 500,
+    }).subscribe();
+
+    const request = httpTesting.expectOne((req) => req.url === `${API_URL}/products`
+      && req.params.get('name') === 'keyboard'
+      && req.params.get('category') === 'Electronics'
+      && req.params.get('minPrice') === '100'
+      && req.params.get('maxPrice') === '500'
+      && req.params.get('sort') === 'price,asc');
+    request.flush({ content: [] });
+  });
+
   it('gets the current user products with default pagination', () => {
     service.getMyProducts().subscribe();
 

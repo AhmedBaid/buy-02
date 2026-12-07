@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -21,6 +22,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
 
 import com.api.product.client.MediaClient;
 import com.api.product.dto.ProductRequest;
@@ -38,6 +42,9 @@ class ProductServiceTest {
 
     @Mock
     private MediaClient mediaClient;
+
+    @Mock
+    private MongoTemplate mongoTemplate;
 
     @InjectMocks
     private ProductService service;
@@ -68,20 +75,38 @@ class ProductServiceTest {
     }
 
     @Test
-    void list_mapsProductsAndTheirImages() {
-        var pageable = PageRequest.of(0, 2);
+    void search_combinesNameCategoryPriceAndPagination() {
+        var pageable = PageRequest.of(0, 2, Sort.by(Sort.Direction.ASC, "price"));
         var first = product("product-1", "seller-1");
         var second = product("product-2", "seller-2");
-        when(repository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(first, second), pageable, 2));
+        when(mongoTemplate.count(any(Query.class), eq(Product.class))).thenReturn(2L);
+        when(mongoTemplate.find(any(Query.class), eq(Product.class))).thenReturn(List.of(first, second));
         when(mediaClient.imageUrls(List.of("product-1", "product-2")))
                 .thenReturn(Map.of("product-1", List.of("https://cdn.example/one.png")));
 
-        var result = service.list(pageable);
+        var result = service.search(
+                pageable, "  keyboard ", ProductCategory.Electronics, 50.0, 120.0);
 
         assertEquals(2, result.getTotalElements());
         assertEquals(List.of("https://cdn.example/one.png"), result.getContent().get(0).imageUrls());
         assertEquals(List.of(), result.getContent().get(1).imageUrls());
+        var queryCaptor = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).find(queryCaptor.capture(), eq(Product.class));
+        var query = queryCaptor.getValue();
+        assertEquals(ProductCategory.Electronics, query.getQueryObject().get("category"));
+        assertEquals(Map.of("$gte", 50.0, "$lte", 120.0), query.getQueryObject().get("price"));
+        assertEquals(0, query.getSkip());
+        assertEquals(2, query.getLimit());
+        org.junit.jupiter.api.Assertions.assertTrue(
+                query.getQueryObject().get("name").toString().contains("keyboard"));
         verify(mediaClient).imageUrls(List.of("product-1", "product-2"));
+    }
+
+    @Test
+    void search_rejectsAnInvalidPriceRange() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.search(PageRequest.of(0, 20), null, null, 20.0, 10.0));
+        verify(mongoTemplate, never()).find(any(Query.class), eq(Product.class));
     }
 
     @Test
