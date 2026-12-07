@@ -113,5 +113,6 @@ public class ProductService {
         p.setDescription(r.description());
         p.setPrice(r.price());
         p.setQuantity(r.quantity());
+        p.setCategory(r.category());
     }
 }

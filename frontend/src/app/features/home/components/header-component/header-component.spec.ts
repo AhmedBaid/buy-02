@@ -140,12 +140,15 @@ describe('HeaderComponent', () => {
 
   it('creates a product and updates local lists', () => {
     component.createProductForm.setValue({
-      name: 'Phone', description: 'A phone', price: 500, quantity: 2,
+      name: 'Phone', description: 'A phone', price: 500, quantity: 2, category: 'Electronics',
     });
 
     component.onSubmit();
 
     expect(productService.createProduct).toHaveBeenCalled();
+    expect(productService.createProduct).toHaveBeenCalledWith(
+      expect.objectContaining({ category: 'Electronics' }),
+    );
     expect(productService.products()[0].id).toBe('p-1');
     expect(productService.allProducts()[0].id).toBe('p-1');
     expect(toast.show).toHaveBeenCalledWith('Product Created successfully', 'success', 3500);
@@ -157,7 +160,7 @@ describe('HeaderComponent', () => {
     component.selectedFiles = [file];
     productService.uploadImages.mockReturnValue(of([{ url: '/media/images/m-1' }]));
     component.createProductForm.setValue({
-      name: 'Phone', description: '', price: 500, quantity: 2,
+      name: 'Phone', description: '', price: 500, quantity: 2, category: 'Electronics',
     });
 
     component.onSubmit();
@@ -170,7 +173,7 @@ describe('HeaderComponent', () => {
     component.selectedFiles = [new File(['image'], 'image.jpg')];
     productService.uploadImages.mockReturnValue(throwError(() => new Error('upload failed')));
     component.createProductForm.setValue({
-      name: 'Phone', description: 'Phone', price: 500, quantity: 2,
+      name: 'Phone', description: 'Phone', price: 500, quantity: 2, category: 'Electronics',
     });
 
     component.onSubmit();
@@ -187,7 +190,7 @@ describe('HeaderComponent', () => {
     productService.uploadImages.mockReturnValue(throwError(() => new Error('upload failed')));
     productService.deleteProduct.mockReturnValue(throwError(() => new Error('delete failed')));
     component.createProductForm.setValue({
-      name: 'Phone', description: null, price: 500, quantity: 2,
+      name: 'Phone', description: null, price: 500, quantity: 2, category: 'Electronics',
     });
 
     component.onSubmit();
@@ -199,7 +202,7 @@ describe('HeaderComponent', () => {
 
   it('reports product creation errors and ignores duplicate submissions', () => {
     component.createProductForm.setValue({
-      name: 'Phone', description: null, price: 500, quantity: 2,
+      name: 'Phone', description: null, price: 500, quantity: 2, category: 'Electronics',
     });
     productService.createProduct.mockReturnValue(throwError(() => new Error('create failed')));
     component.onSubmit();
@@ -214,5 +217,29 @@ describe('HeaderComponent', () => {
     component.onSubmit();
 
     expect(productService.createProduct).not.toHaveBeenCalled();
+  });
+
+  it('selects one required category from the supported button options', () => {
+    component.toggleCreateProduct();
+    fixture.detectChanges();
+
+    const categoryButtons = Array.from(
+      fixture.nativeElement.querySelectorAll('.category-button'),
+    ) as HTMLButtonElement[];
+    expect(categoryButtons.map((button) => button.textContent.trim())).toEqual([
+      'Electronics', 'Fashion', 'Home', 'Beauty', 'Sports', 'Books', 'Games', 'Food',
+    ]);
+    expect(categoryButtons.every((button) => button.type === 'button')).toBe(true);
+
+    component.createProductForm.patchValue({
+      name: 'Phone', description: '', price: 500, quantity: 2,
+    });
+    expect(component.createProductForm.invalid).toBe(true);
+    categoryButtons.find((button) => button.textContent.trim() === 'Electronics')!.click();
+    fixture.detectChanges();
+    expect(component.createProductForm.get('category')?.value).toBe('Electronics');
+    expect(categoryButtons.find((button) => button.textContent.trim() === 'Electronics')
+      ?.getAttribute('aria-pressed')).toBe('true');
+    expect(component.createProductForm.invalid).toBe(false);
   });
 });

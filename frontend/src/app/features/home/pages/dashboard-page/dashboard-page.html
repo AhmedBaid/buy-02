@@ -82,6 +82,22 @@
           </small>
         </div>
 
+        <div class="form-group">
+          <label>Category :</label>
+          <div class="category-options" role="group" aria-label="Select one product category">
+            @for (category of productCategories; track category) {
+            <button type="button" class="category-button"
+              [class.selected]="editProductForm.get('category')?.value === category"
+              [attr.aria-pressed]="editProductForm.get('category')?.value === category"
+              (click)="selectCategory(category)">{{ category }}</button>
+            }
+          </div>
+          <small class="error-msg"
+            *ngIf="editProductForm.get('category')?.invalid && editProductForm.get('category')?.touched">
+            Select one category for this product.
+          </small>
+        </div>
+
 
 
         <div class="field full media-field">

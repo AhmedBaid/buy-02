@@ -2,6 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { PagedResponse, ProductResponse } from '../../shared/interfaces/Product';
+import type { ProductCategory } from '../../shared/interfaces/Product';
 import { API_URL } from '../../const/variables';
 
 export interface CreateProductRequest {
@@ -9,6 +10,7 @@ export interface CreateProductRequest {
   description: string | null;
   price: number;
   quantity: number;
+  category: ProductCategory;
 }
 
 export interface MediaResponse {

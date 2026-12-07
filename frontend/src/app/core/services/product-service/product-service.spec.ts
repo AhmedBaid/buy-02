@@ -41,7 +41,9 @@ describe('ProductService', () => {
   });
 
   it('creates and updates products using their respective endpoints', () => {
-    const product: CreateProductRequest = { name: 'Desk', description: null, price: 100, quantity: 2 };
+    const product: CreateProductRequest = {
+      name: 'Desk', description: null, price: 100, quantity: 2, category: 'Home',
+    };
 
     service.createProduct(product).subscribe();
     const createRequest = httpTesting.expectOne(`${API_URL}/products`);
