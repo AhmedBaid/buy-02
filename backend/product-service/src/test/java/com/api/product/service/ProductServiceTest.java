@@ -27,6 +27,7 @@ import com.api.product.dto.ProductRequest;
 import com.api.product.exception.InsufficientStockException;
 import com.api.product.exception.ProductNotFoundException;
 import com.api.product.model.Product;
+import com.api.product.model.ProductCategory;
 import com.api.product.repository.ProductRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -43,7 +44,8 @@ class ProductServiceTest {
 
     @Test
     void create_trimsNameAndAssignsSeller() {
-        var request = new ProductRequest("  Keyboard  ", "Mechanical keyboard", 99.99, 3L);
+        var request = new ProductRequest("  Keyboard  ", "Mechanical keyboard", 99.99, 3L,
+                ProductCategory.Electronics);
         when(repository.save(any(Product.class))).thenAnswer(invocation -> {
             Product product = invocation.getArgument(0);
             product.setId("product-1");
@@ -58,8 +60,10 @@ class ProductServiceTest {
         assertEquals("Mechanical keyboard", saved.getValue().getDescription());
         assertEquals(99.99, saved.getValue().getPrice());
         assertEquals(3L, saved.getValue().getQuantity());
+        assertEquals(ProductCategory.Electronics, saved.getValue().getCategory());
         assertEquals("seller-1", saved.getValue().getUserId());
         assertEquals("product-1", result.id());
+        assertEquals(ProductCategory.Electronics, result.category());
         assertEquals(List.of(), result.imageUrls());
     }
 
@@ -116,7 +120,8 @@ class ProductServiceTest {
     @Test
     void update_changesOwnedProductAndReturnsImages() {
         var product = product("product-1", "seller-1");
-        var request = new ProductRequest("  Updated keyboard ", "New description", 129.99, 5L);
+        var request = new ProductRequest("  Updated keyboard ", "New description", 129.99, 5L,
+                ProductCategory.Games);
         when(repository.findById("product-1")).thenReturn(Optional.of(product));
         when(repository.save(product)).thenReturn(product);
         when(mediaClient.imageUrls(List.of("product-1"))).thenReturn(Map.of());
@@ -127,6 +132,7 @@ class ProductServiceTest {
         assertEquals("New description", product.getDescription());
         assertEquals(129.99, product.getPrice());
         assertEquals(5L, product.getQuantity());
+        assertEquals(ProductCategory.Games, product.getCategory());
         assertEquals(List.of(), result.imageUrls());
         verify(repository).save(product);
     }
@@ -137,7 +143,8 @@ class ProductServiceTest {
         when(repository.findById("product-1")).thenReturn(Optional.of(product));
 
         assertThrows(ProductNotFoundException.class,
-                () -> service.update("product-1", new ProductRequest("Keyboard", null, 1.0, 1L), "seller-2"));
+                () -> service.update("product-1",
+                        new ProductRequest("Keyboard", null, 1.0, 1L, ProductCategory.Electronics), "seller-2"));
         verify(repository, never()).save(any(Product.class));
     }
 
@@ -189,6 +196,7 @@ class ProductServiceTest {
     void decreaseStock_subtractsAvailableQuantity() {
         var product = product("product-1", "seller-1");
         product.setQuantity(3L);
+        product.setCategory(ProductCategory.Electronics);
         when(repository.findById("product-1")).thenReturn(Optional.of(product));
         when(repository.save(product)).thenReturn(product);
 

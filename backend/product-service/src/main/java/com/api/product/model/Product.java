@@ -26,6 +26,7 @@ public class Product {
     private String description;
     private Double price;
     private Long quantity;
+    private ProductCategory category;
     @Indexed
     private String userId;
     @CreatedDate

@@ -10,6 +10,7 @@ import lombok.Setter;
 public class OrderItem {
     private String productId;
     private String productName;
+    private String category;
     private List<String> productImage;
     private Long quantity;
     private Double price;

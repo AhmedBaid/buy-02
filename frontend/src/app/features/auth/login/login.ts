@@ -32,6 +32,8 @@ export class Login {
   }
 
   onSubmit(): void {
+    this.backendError.set(null);
+
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
       return;
@@ -46,9 +48,12 @@ export class Login {
       },
       error: (err) => {
         this.userService.SetCurrentUser(null);
-        if ((err.status === 400 || err.status === 404) && err.error) {
-          this.backendError.set('The identifications are incorrect.');
+        const errorMessage = err?.error?.message;
+        if (err?.status === 400 || err?.status === 401) {
+          this.backendError.set(errorMessage || 'The identifications are incorrect.');
+          return;
         }
+        this.toastService.show(errorMessage || 'Unable to log in. Please try again.', 'error', 3500);
       },
     });
   }

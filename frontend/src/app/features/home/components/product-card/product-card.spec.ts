@@ -89,9 +89,16 @@ describe('ProductCardComponent', () => {
     expect(fixture.nativeElement.querySelector('.stock').classList.contains('out')).toBe(true);
   });
 
+  it('renders the product category', () => {
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.category').textContent.trim()).toBe('Electronics');
+  });
+
   function product(): any {
     return {
       id: 'p-1', name: 'Phone', description: 'A phone', price: 500, quantity: 2,
+      category: 'Electronics',
       imageUrls: ['/media/images/m-1', '/media/images/m-2'], currentMediaIndex: 0,
       isMenuOpen: false,
     };

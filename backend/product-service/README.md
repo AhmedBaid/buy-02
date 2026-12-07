@@ -22,11 +22,13 @@ Spring Boot microservice that manages products (CRUD). Data is stored in MongoDB
   "description": "Running shoes",
   "price": 49.9,
   "quantity": 3,
+  "category": "Fashion",
   "imageUrls": ["/media/images/abc"]
 }
 ```
 
-Rules: `name` required (max 100), `price` > 0, `quantity` >= 0, up to 10 `imageUrls`.
+Rules: `name` required (max 100), `price` > 0, `quantity` >= 0, and `category` must be one of
+`Electronics`, `Fashion`, `Home`, `Beauty`, `Sports`, `Books`, `Games`, or `Food`.
 
 ### Status codes
 

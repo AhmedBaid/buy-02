@@ -48,7 +48,7 @@ spring:
             - id: order-service
               uri: lb://${ORDER_SERVICE_NAME:order-service}
               predicates:
-                - Path=/order/**,/cart/**,/address/**
+                - Path=/order/**,/cart/**,/address/**,/analytics/**
 
 server:
   port: ${API_GATEWAY_PORT:8080}

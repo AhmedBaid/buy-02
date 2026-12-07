@@ -1,5 +1,9 @@
 import { Component, Input, inject, signal } from '@angular/core';
-import { ProductResponse } from '../../../../core/shared/interfaces/Product';
+import {
+  PRODUCT_CATEGORIES,
+  ProductResponse,
+} from '../../../../core/shared/interfaces/Product';
+import type { ProductCategory } from '../../../../core/shared/interfaces/Product';
 import { ProductService } from '../../../../core/services/product-service/product.service';
 import { ToastService } from '../../../../core/services/toast-service/toast.service';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -30,6 +34,7 @@ export class DashboardPage extends PaginatedProductsPage {
   newMediaFiles: File[] = [];
   newMediaPreviews = signal<{ file: File; url: string }[]>([]);
   editProductForm: FormGroup;
+  readonly productCategories = PRODUCT_CATEGORIES;
   isUpdating = false;
   isDeleting: boolean = false;
   constructor() {
@@ -39,6 +44,7 @@ export class DashboardPage extends PaginatedProductsPage {
       description: ['', [Validators.maxLength(2000)]],
       price: [null, [Validators.required, Validators.min(0.01), Validators.max(999999999)]],
       quantity: [0, [Validators.required, Validators.min(0), Validators.max(2147483647)]],
+      category: ['', [Validators.required]],
       media: [[] as string[]],
     });
   }
@@ -58,16 +64,25 @@ export class DashboardPage extends PaginatedProductsPage {
       description: product.description,
       price: product.price,
       quantity: product.quantity,
+      category: product.category,
       media: [...(product.imageUrls ?? [])],
     });
     this.editableMediaUrls.set([...(product.imageUrls ?? [])]);
+  }
+
+  selectCategory(category: ProductCategory): void {
+    const control = this.editProductForm.get('category');
+    control?.setValue(category);
+    control?.markAsTouched();
   }
 
   cancelEdit(): void {
     this.clearNewMedia();
     this.editingProduct.set(null);
     this.editableMediaUrls.set([]);
-    this.editProductForm.reset({ name: '', description: '', price: null, quantity: 0, media: [] });
+    this.editProductForm.reset({
+      name: '', description: '', price: null, quantity: 0, category: '', media: [],
+    });
   }
 
   async onNewMediaSelected(event: Event): Promise<void> {
@@ -151,6 +166,7 @@ export class DashboardPage extends PaginatedProductsPage {
       description: formValues.description || null,
       price: Number(formValues.price),
       quantity: Number(formValues.quantity),
+      category: formValues.category,
     };
     const retainedMedia = this.editableMediaUrls();
     const removedMedia = (productToEdit.imageUrls ?? []).filter(

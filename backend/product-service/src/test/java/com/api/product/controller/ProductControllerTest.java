@@ -20,6 +20,7 @@ import org.springframework.security.core.Authentication;
 
 import com.api.product.dto.ProductRequest;
 import com.api.product.dto.ProductResponse;
+import com.api.product.model.ProductCategory;
 import com.api.product.service.ProductService;
 
 @ExtendWith(MockitoExtension.class)
@@ -131,11 +132,13 @@ class ProductControllerTest {
     }
 
     private static ProductRequest request() {
-        return new ProductRequest("Keyboard", "Mechanical keyboard", 99.99, 3L);
+        return new ProductRequest("Keyboard", "Mechanical keyboard", 99.99, 3L,
+                ProductCategory.Electronics);
     }
 
     private static ProductResponse productResponse(String id, String userId) {
-        return new ProductResponse(id, "Keyboard", "Mechanical keyboard", 99.99, 3L, userId,
+        return new ProductResponse(id, "Keyboard", "Mechanical keyboard", 99.99, 3L,
+                ProductCategory.Electronics, userId,
                 List.of("https://cdn.example/keyboard.png"), Instant.EPOCH, Instant.EPOCH);
     }
 }

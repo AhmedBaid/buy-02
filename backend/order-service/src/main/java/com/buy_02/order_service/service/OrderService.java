@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import com.buy_02.order_service.client.ProductClient;
 import com.buy_02.order_service.dto.request.OrderRequestDto;
 import com.buy_02.order_service.dto.response.ProductDetailsResponse;
+import com.buy_02.order_service.enums.OrderStatus;
 import com.buy_02.order_service.exception.GlobalException;
 import com.buy_02.order_service.models.Address;
 import com.buy_02.order_service.models.Cart;
@@ -100,14 +101,11 @@ public class OrderService {
         return savedOrders;
     }
 
-    public List<Order> getOrders(String userId) {
-        return orderRepository.findAllByUserId(userId);
-    }
-
     private OrderItem toOrderItem(CartItem cartItem, ProductDetailsResponse product) {
         OrderItem item = new OrderItem();
         item.setProductId(cartItem.getProductId());
         item.setProductName(product.getName());
+        item.setCategory(product.getCategory());
         item.setProductImage(product.getImageUrls());
         item.setQuantity(cartItem.getQuantity());
         item.setPrice(product.getPrice());
@@ -129,5 +127,87 @@ public class OrderService {
     }
 
     private record StockReduction(String productId, long quantity, String sellerId) {
+    }
+
+    // get orders for a seller
+    public List<Order> getSellerOrders(String userId) {
+        return orderRepository.findAllBySellerId(userId);
+    }
+
+    // get orders for a client
+    public List<List<Order>> getClientOrders(String userId) {
+        List<Order> orders = orderRepository.findAllByUserId(userId);
+        Map<String, List<Order>> groupedOrders = new LinkedHashMap<>();
+        for (Order order : orders) {
+            if (!groupedOrders.containsKey(order.getOrderGroupId())) {
+                groupedOrders.put(order.getOrderGroupId(), new ArrayList<>());
+            }
+            groupedOrders.get(order.getOrderGroupId()).add(order);
+        }
+        return new ArrayList<>(groupedOrders.values());
+    }
+
+    // get a specific order for a seller
+    public Order getSellerOrder(String userId, String orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new GlobalException("Order not found", HttpStatus.NOT_FOUND));
+        if (!order.getSellerId().equals(userId)) {
+            throw new GlobalException("Order does not belong to the seller", HttpStatus.FORBIDDEN);
+        }
+        return order;
+    }
+
+    // get a specific order for a client
+    public Order getClientOrder(String userId, String orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new GlobalException("Order not found", HttpStatus.NOT_FOUND));
+        if (!order.getUserId().equals(userId)) {
+            throw new GlobalException("Order does not belong to the client", HttpStatus.FORBIDDEN);
+        }
+        return order;
+    }
+
+    // updating the order status
+    public void updateOrderStatus(String userId, String orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new GlobalException("Order not found", HttpStatus.NOT_FOUND));
+        if (!order.getSellerId().equals(userId)) {
+            throw new GlobalException("Order does not belong to the seller", HttpStatus.FORBIDDEN);
+        }
+
+        switch (order.getStatus().toString()) {
+            case "PENDING" -> order.setStatus(OrderStatus.CONFIRMED);
+            case "CONFIRMED" -> order.setStatus(OrderStatus.PROCESSING);
+            case "PROCESSING" -> order.setStatus(OrderStatus.DELIVERED);
+            default -> throw new GlobalException("Order status cannot be updated", HttpStatus.BAD_REQUEST);
+        }
+        orderRepository.save(order);
+    }
+
+    // cancel order
+    public void cancelOrder(String userId, String groupId) {
+        List<Order> orders = orderRepository.findByOrderGroupId(groupId);
+        if (orders.isEmpty()) {
+            throw new GlobalException("Order group not found", HttpStatus.NOT_FOUND);
+        }
+        for (Order order : orders) {
+            if (!order.getUserId().equals(userId)) {
+                throw new GlobalException(
+                        "Order does not belong to the client",
+                        HttpStatus.FORBIDDEN);
+            }
+
+            if (order.getStatus() != OrderStatus.PENDING) {
+                throw new GlobalException(
+                        "Only pending orders can be canceled",
+                        HttpStatus.BAD_REQUEST);
+            }
+        }
+
+        for (Order order : orders) {
+            order.setStatus(OrderStatus.CANCELLED);
+        }
+
+        orderRepository.saveAll(orders);
     }
 }

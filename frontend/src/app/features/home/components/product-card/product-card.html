@@ -55,6 +55,10 @@
       </span>
     </div>
 
+    @if (product.category) {
+    <span class="category">{{ product.category }}</span>
+    }
+
     <p class="product-description" [title]="product.description">
       {{ product.description || 'No description available.' }}
     </p>

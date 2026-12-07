@@ -13,5 +13,6 @@ public class ProductDetailsResponse {
     private String description;
     private Double price;
     private String userId;
+    private String category;
     private List<String> imageUrls;
 }

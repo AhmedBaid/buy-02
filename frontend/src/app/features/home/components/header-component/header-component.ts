@@ -7,6 +7,8 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Filevalidator } from '../../../../core/utils/getRealMimeType';
 import { ProductService } from '../../../../core/services/product-service/product.service';
 import { FilePreview } from '../../../../core/shared/interfaces/Media';
+import { PRODUCT_CATEGORIES } from '../../../../core/shared/interfaces/Product';
+import type { ProductCategory } from '../../../../core/shared/interfaces/Product';
 import { ToastService } from '../../../../core/services/toast-service/toast.service';
 import { ValidImage } from '../../../../core/utils/utils';
 import { catchError, finalize, map, of, switchMap, throwError } from 'rxjs';
@@ -30,6 +32,7 @@ export class HeaderComponent {
   previews = signal<FilePreview[]>([]);
   user = this.userService.currentUser;
   createProductForm: FormGroup;
+  readonly productCategories = PRODUCT_CATEGORIES;
   selectedFiles: File[] = [];
   isSubmitting = false;
   readonly MAX_FILE_SIZE = 2 * 1024 * 1024;
@@ -41,6 +44,7 @@ export class HeaderComponent {
       description: ['', [Validators.maxLength(2000)]],
       price: [null, [Validators.required, Validators.min(0.01), Validators.max(999999999)]],
       quantity: [0, [Validators.required, Validators.min(0), Validators.max(2147483647)]],
+      category: ['', [Validators.required]],
     });
   }
 
@@ -145,7 +149,13 @@ export class HeaderComponent {
   closeCreateProductModal(): void {
     this.ToggleCreatePostOpen.set(false);
     this.clearPreviews();
-    this.createProductForm.reset({ name: '', description: '', price: null, quantity: 0 });
+    this.createProductForm.reset({ name: '', description: '', price: null, quantity: 0, category: '' });
+  }
+
+  selectCategory(category: ProductCategory): void {
+    const control = this.createProductForm.get('category');
+    control?.setValue(category);
+    control?.markAsTouched();
   }
 
   onSubmit(): void {
@@ -163,6 +173,7 @@ export class HeaderComponent {
       description: formValues.description || null,
       price: Number(formValues.price),
       quantity: Number(formValues.quantity),
+      category: formValues.category,
     };
 
     this.productService

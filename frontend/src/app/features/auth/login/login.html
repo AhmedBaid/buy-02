@@ -7,10 +7,11 @@
   </div>
 
   @if (backendError()) {
-    <div class="p-3 text-sm font-semibold bg-red-50 border border-red-200 text-red-600  rounded-lg">
+    <div role="alert" class="p-3 text-sm font-semibold bg-red-50 border border-red-200 text-red-600 rounded-lg">
       {{ backendError() }}
     </div>
   }
+
   <form class="space-y-4" [formGroup]="loginForm" (ngSubmit)="onSubmit()">
     <!-- Email -->
     <div>

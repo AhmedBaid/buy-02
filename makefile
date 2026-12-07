@@ -1,5 +1,5 @@
 
-.PHONY: up password clean-c down up-app down-app test test-frontend test-backend sonarqube expose
+.PHONY: up password clean-c down up-app down-app test test-frontend test-backend sonarqube run-dev
 
 # Build and start Jenkins
 up:
@@ -46,5 +46,5 @@ test-frontend:
 sonarqube:
 	cd sonarqube && docker compose up -d
 
-expose:
-	docker compose -f docker-compose.yml -f docker-compose.override.yml up -d --build
+run-dev:
+	docker compose -f compose.yml -f compose.dev.yml up -d --build

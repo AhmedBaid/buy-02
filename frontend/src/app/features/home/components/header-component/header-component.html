@@ -80,6 +80,12 @@
           <i class="fa-solid fa-cart-shopping w-5 h-5"></i>
           <span>My Cart</span>
         </a>
+        <a routerLink="/order-tracking" (click)="closeMenu()" [class.bg-orange-50]="isActive('/order-tracking')"
+          [class.text-brand-orange]="isActive('/order-tracking')" [class.text-brand-gray]="!isActive('/order-tracking')"
+          class="flex items-center space-x-3 px-4 py-3 rounded-xl font-medium transition-colors hover:bg-gray-50 hover:text-brand-dark">
+          <i class="fa-solid fa-truck w-5 h-5"></i>
+          <span>Order tracking</span>
+        </a>
         }
         <a routerLink="/products" (click)="closeMenu()" [class.bg-orange-50]="isActive('/products')"
           [class.text-brand-orange]="isActive('/products')" [class.text-brand-gray]="!isActive('/products')"
@@ -100,6 +106,12 @@
               d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
           </svg>
           <span>Dashboard</span>
+        </a>
+        <a routerLink="/order-management" (click)="closeMenu()" [class.bg-orange-50]="isActive('/order-management')"
+          [class.text-brand-orange]="isActive('/order-management')" [class.text-brand-gray]="!isActive('/order-management')"
+          class="flex items-center space-x-3 px-4 py-3 rounded-xl font-medium transition-colors hover:bg-gray-50 hover:text-brand-dark">
+          <i class="fa-solid fa-truck w-5 h-5"></i>
+          <span>Order Management</span>
         </a>
         }
         <a routerLink="/profile" (click)="closeMenu()" [class.bg-orange-50]="isActive('/profile')"
@@ -193,11 +205,11 @@
 
         <div class="field">
           <label for="price">Price <span>*</span></label>
-          <div class="input-with-prefix"><span>$</span><input type="number" name="price" id="price" min="0.01"
+          <div class="input-with-prefix"><span>M</span><input type="number" name="price" id="price" min="0.01"
               step="0.01" placeholder="0.00" formControlName="price" /></div>
           <small class="error-msg"
             *ngIf="createProductForm.get('price')?.invalid && createProductForm.get('price')?.touched">
-            Price must be between $0.01 and $999,999,999.
+            Price must be between M0.01 and M999,999,999.
           </small>
         </div>
 
@@ -208,6 +220,22 @@
           <small class="error-msg"
             *ngIf="createProductForm.get('quantity')?.invalid && createProductForm.get('quantity')?.touched">
             Quantity must be between 0 and 2,147,483,647.
+          </small>
+        </div>
+
+        <div class="field full">
+          <label>Category <span>*</span></label>
+          <div class="category-options" role="group" aria-label="Select one product category">
+            @for (category of productCategories; track category) {
+            <button type="button" class="category-button"
+              [class.selected]="createProductForm.get('category')?.value === category"
+              [attr.aria-pressed]="createProductForm.get('category')?.value === category"
+              (click)="selectCategory(category)">{{ category }}</button>
+            }
+          </div>
+          <small class="error-msg"
+            *ngIf="createProductForm.get('category')?.invalid && createProductForm.get('category')?.touched">
+            Select one category for this product.
           </small>
         </div>
 
