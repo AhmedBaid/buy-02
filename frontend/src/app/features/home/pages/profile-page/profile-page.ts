@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, signal, WritableSignal } from '@angular/core';
 import { concatMap, finalize, from, map, Observable, of, switchMap, toArray } from 'rxjs';
 import { UserService } from '../../../../core/services/user-service/user.service';
 import { CommonModule } from '@angular/common';
@@ -23,6 +23,7 @@ import {
   ShippingAddress,
 } from '../../../../core/services/order-service/order.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { orderItemCount, productImageUrl } from '../order-detail-page.utils';
 
 type ProfileTab =
   | 'products'
@@ -68,6 +69,59 @@ interface AnalyticsProduct {
   amount: number;
 }
 
+type AnalyticsStatusCounts =
+  | Pick<SellerAnalytics, AnalyticsCountField>
+  | Pick<ClientAnalytics, AnalyticsCountField>;
+
+interface AnalyticsProductSource {
+  productId: string;
+  productName: string;
+  images: string[] | null;
+}
+
+const ANALYTICS_STATUSES: {
+  status: AnalyticsOrderStatus;
+  label: string;
+  countField: AnalyticsCountField;
+}[] = [
+  { status: 'DELIVERED', label: 'Delivered', countField: 'totalDeliveredOrders' },
+  { status: 'PENDING', label: 'Pending', countField: 'totalPendingOrders' },
+  { status: 'CONFIRMED', label: 'Confirmed', countField: 'totalConfirmedOrders' },
+  { status: 'PROCESSING', label: 'Processing', countField: 'totalProcessingOrders' },
+  { status: 'CANCELLED', label: 'Cancelled', countField: 'totalCancelledOrders' },
+];
+
+function buildStatusDistribution(
+  analytics: AnalyticsStatusCounts | null,
+  totalOrders: number,
+): SellerStatusMetric[] {
+  return ANALYTICS_STATUSES.map(({ status, label, countField }) => {
+    const count = analytics?.[countField] ?? 0;
+    return {
+      status,
+      label,
+      count,
+      percentage: totalOrders === 0 ? 0 : (count / totalOrders) * 100,
+    };
+  });
+}
+
+function mapAnalyticsProducts<T extends AnalyticsProductSource>(
+  products: T[],
+  getQuantity: (product: T) => number,
+  getAmount: (product: T) => number,
+  quantityLabel: string,
+): AnalyticsProduct[] {
+  return products.map((product) => ({
+    productId: product.productId,
+    productName: product.productName,
+    images: product.images,
+    quantity: getQuantity(product),
+    quantityLabel,
+    amount: getAmount(product),
+  }));
+}
+
 @Component({
   imports: [CommonModule, ReactiveFormsModule, RouterLink, DashboardPage, AddressPanelComponent],
   selector: 'app-profile-page',
@@ -99,28 +153,7 @@ export class ProfilePage implements OnDestroy {
   readonly clientAnalytics = signal<ClientAnalytics | null>(null);
   readonly sellerStatusDistribution = computed<SellerStatusMetric[]>(() => {
     const analytics = this.sellerAnalytics();
-    const totalOrders = analytics?.totalOrders ?? 0;
-    const statuses: {
-      status: AnalyticsOrderStatus;
-      label: string;
-      countField: AnalyticsCountField;
-    }[] = [
-      { status: 'DELIVERED', label: 'Delivered', countField: 'totalDeliveredOrders' },
-      { status: 'PENDING', label: 'Pending', countField: 'totalPendingOrders' },
-      { status: 'CONFIRMED', label: 'Confirmed', countField: 'totalConfirmedOrders' },
-      { status: 'PROCESSING', label: 'Processing', countField: 'totalProcessingOrders' },
-      { status: 'CANCELLED', label: 'Cancelled', countField: 'totalCancelledOrders' },
-    ];
-
-    return statuses.map(({ status, label, countField }) => {
-      const count = analytics?.[countField] ?? 0;
-      return {
-        status,
-        label,
-        count,
-        percentage: totalOrders === 0 ? 0 : (count / totalOrders) * 100,
-      };
-    });
+    return buildStatusDistribution(analytics, analytics?.totalOrders ?? 0);
   });
   readonly sellerAnalyticsSummary = computed(() => {
     const analytics = this.sellerAnalytics();
@@ -140,28 +173,7 @@ export class ProfilePage implements OnDestroy {
   );
   readonly clientStatusDistribution = computed<SellerStatusMetric[]>(() => {
     const analytics = this.clientAnalytics();
-    const totalOrders = analytics?.totalFulfillmentOrders ?? 0;
-    const statuses: {
-      status: AnalyticsOrderStatus;
-      label: string;
-      countField: AnalyticsCountField;
-    }[] = [
-      { status: 'DELIVERED', label: 'Delivered', countField: 'totalDeliveredOrders' },
-      { status: 'PENDING', label: 'Pending', countField: 'totalPendingOrders' },
-      { status: 'CONFIRMED', label: 'Confirmed', countField: 'totalConfirmedOrders' },
-      { status: 'PROCESSING', label: 'Processing', countField: 'totalProcessingOrders' },
-      { status: 'CANCELLED', label: 'Cancelled', countField: 'totalCancelledOrders' },
-    ];
-
-    return statuses.map(({ status, label, countField }) => {
-      const count = analytics?.[countField] ?? 0;
-      return {
-        status,
-        label,
-        count,
-        percentage: totalOrders === 0 ? 0 : (count / totalOrders) * 100,
-      };
-    });
+    return buildStatusDistribution(analytics, analytics?.totalFulfillmentOrders ?? 0);
   });
   readonly analyticsStatusDistribution = computed(() =>
     this.isSeller ? this.sellerStatusDistribution() : this.clientStatusDistribution(),
@@ -258,24 +270,20 @@ export class ProfilePage implements OnDestroy {
   });
   readonly analyticsTopProducts = computed<AnalyticsProduct[]>(() => {
     if (this.isSeller) {
-      return this.topSellingProducts().map((product) => ({
-        productId: product.productId,
-        productName: product.productName,
-        images: product.images,
-        quantity: product.quantitySold,
-        quantityLabel: 'sold',
-        amount: product.totalRevenue,
-      }));
+      return mapAnalyticsProducts(
+        this.topSellingProducts(),
+        (product) => product.quantitySold,
+        (product) => product.totalRevenue,
+        'sold',
+      );
     }
 
-    return (this.clientAnalytics()?.topFivePurchasedProducts ?? []).map((product) => ({
-      productId: product.productId,
-      productName: product.productName,
-      images: product.images,
-      quantity: product.quantityPurchased,
-      quantityLabel: 'purchased',
-      amount: product.totalSpent,
-    }));
+    return mapAnalyticsProducts(
+      this.clientAnalytics()?.topFivePurchasedProducts ?? [],
+      (product) => product.quantityPurchased,
+      (product) => product.totalSpent,
+      'purchased',
+    );
   });
   readonly analyticsTopCategories = computed(() =>
     this.isSeller
@@ -377,40 +385,44 @@ export class ProfilePage implements OnDestroy {
   }
 
   loadSellerAnalytics(): void {
-    if (this.isLoadingAnalytics()) return;
-
-    this.isLoadingAnalytics.set(true);
-    this.sellerAnalyticsError.set(false);
-    this.orderService
-      .getSellerAnalytics()
-      .pipe(finalize(() => this.isLoadingAnalytics.set(false)))
-      .subscribe({
-        next: (analytics) => this.sellerAnalytics.set(analytics),
-        error: (error) => {
-          this.sellerAnalyticsError.set(true);
-          this.toastService.show(
-            error.error?.message || 'Unable to load sales analytics.',
-            'error',
-            3500,
-          );
-        },
-      });
+    this.loadAnalytics(
+      this.isLoadingAnalytics,
+      this.sellerAnalyticsError,
+      () => this.orderService.getSellerAnalytics(),
+      (analytics) => this.sellerAnalytics.set(analytics),
+      'Unable to load sales analytics.',
+    );
   }
 
   loadClientAnalytics(): void {
-    if (this.isLoadingClientAnalytics()) return;
+    this.loadAnalytics(
+      this.isLoadingClientAnalytics,
+      this.clientAnalyticsError,
+      () => this.orderService.getClientAnalytics(),
+      (analytics) => this.clientAnalytics.set(analytics),
+      'Unable to load customer analytics.',
+    );
+  }
 
-    this.isLoadingClientAnalytics.set(true);
-    this.clientAnalyticsError.set(false);
-    this.orderService
-      .getClientAnalytics()
-      .pipe(finalize(() => this.isLoadingClientAnalytics.set(false)))
+  private loadAnalytics<T>(
+    loading: WritableSignal<boolean>,
+    hasError: WritableSignal<boolean>,
+    request: () => Observable<T>,
+    save: (analytics: T) => void,
+    fallbackMessage: string,
+  ): void {
+    if (loading()) return;
+
+    loading.set(true);
+    hasError.set(false);
+    request()
+      .pipe(finalize(() => loading.set(false)))
       .subscribe({
-        next: (analytics) => this.clientAnalytics.set(analytics),
+        next: save,
         error: (error) => {
-          this.clientAnalyticsError.set(true);
+          hasError.set(true);
           this.toastService.show(
-            error.error?.message || 'Unable to load customer analytics.',
+            error.error?.message || fallbackMessage,
             'error',
             3500,
           );
@@ -461,7 +473,7 @@ export class ProfilePage implements OnDestroy {
   }
 
   itemCount(order: Order): number {
-    return order.items?.reduce((count, item) => count + item.quantity, 0) ?? 0;
+    return orderItemCount(order);
   }
 
   groupTotal(orders: Order[]): number {
@@ -696,8 +708,6 @@ export class ProfilePage implements OnDestroy {
   }
 
   productImage(images: string[] | null | undefined): string {
-    const image = images?.[0];
-    if (!image) return 'images/noProductImage.png';
-    return image.startsWith('http') ? image : `${API_URL}${image}`;
+    return productImageUrl(images);
   }
 }
