@@ -3,7 +3,8 @@
     <section aria-labelledby="cart-title">
       <header class="cart-head">
         <div class="combine">
-          <input formControlName="selectAll" title="select all" id="select all" type="checkbox" class="check" [checked]="allSelected()" (change)="toggleAll()">
+          <label for="select-all" class="sr-only">Select all items</label>
+          <input formControlName="selectAll" title="Select all items" id="select-all" type="checkbox" class="check" [checked]="allSelected()" (change)="toggleAll()">
           <h1 id="cart-title">Your cart</h1>
         </div>
         <div class="actions">
