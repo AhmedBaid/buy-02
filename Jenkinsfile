@@ -185,6 +185,16 @@ pipeline {
                 '''
             }
         }
+        stage('E2E Tests') {
+            steps {
+                sh '''
+                    echo "Running E2E tests for frontend..."
+                    cd "$WORKSPACE/frontend"
+                    npm run e2e -- --watch=false
+                    echo "E2E tests completed!"
+                '''
+            }
+        }
         // 5. SonarQube
         stage('SonarQube') {
             steps {
