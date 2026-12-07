@@ -1,12 +1,13 @@
 package com.buy_02.order_service.service;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -30,91 +31,29 @@ public class AnalyticsService {
 
     public SellerAnalytics getSellerAnalytics(String userId) {
         List<Order> orders = orderRepository.findAllBySellerId(userId);
+        OrderTotals totals = aggregateOrders(orders);
         SellerAnalytics analytics = new SellerAnalytics();
-        Map<String, ProductTotals> productTotals = new LinkedHashMap<>();
-        Map<String, Long> categoryTotals = new LinkedHashMap<>();
-        BigDecimal totalRevenue = BigDecimal.ZERO;
-        long productsSold = 0;
-        long pending = 0;
-        long confirmed = 0;
-        long processing = 0;
-        long delivered = 0;
-        long cancelled = 0;
 
-        for (Order order : orders) {
-            if (order.getStatus() != null) {
-                switch (order.getStatus()) {
-                    case PENDING -> pending++;
-                    case CONFIRMED -> confirmed++;
-                    case PROCESSING -> processing++;
-                    case DELIVERED -> delivered++;
-                    case CANCELLED -> cancelled++;
-                }
-            }
-
-            if (order.getStatus() == OrderStatus.CANCELLED) {
-                continue;
-            }
-
-            totalRevenue = totalRevenue.add(orderTotal(order));
-            for (OrderItem item : orderItems(order)) {
-                long quantity = itemQuantity(item);
-                productsSold += quantity;
-                addProductTotals(productTotals, item, quantity);
-                addCategoryTotals(categoryTotals, item.getCategory(), quantity);
-            }
-        }
-
-        analytics.setTotalRevenue(totalRevenue);
+        analytics.setTotalRevenue(totals.amount());
         analytics.setTotalOrders(orders.size());
-        analytics.setTotalProductsSold(productsSold);
-        analytics.setTotalPendingOrders(pending);
-        analytics.setTotalConfirmedOrders(confirmed);
-        analytics.setTotalProcessingOrders(processing);
-        analytics.setTotalDeliveredOrders(delivered);
-        analytics.setTotalCancelledOrders(cancelled);
-        analytics.setCancellationRate(orders.isEmpty() ? 0.0 : cancelled * 100.0 / orders.size());
-        analytics.setTopFiveSellingProducts(toTopSellingProducts(productTotals));
-        analytics.setTopFiveSellingCategories(toTopSellingCategories(categoryTotals));
+        analytics.setTotalProductsSold(totals.quantity());
+        analytics.setTotalPendingOrders(totals.count(OrderStatus.PENDING));
+        analytics.setTotalConfirmedOrders(totals.count(OrderStatus.CONFIRMED));
+        analytics.setTotalProcessingOrders(totals.count(OrderStatus.PROCESSING));
+        analytics.setTotalDeliveredOrders(totals.count(OrderStatus.DELIVERED));
+        analytics.setTotalCancelledOrders(totals.count(OrderStatus.CANCELLED));
+        analytics.setCancellationRate(orders.isEmpty()
+                ? 0.0
+                : totals.count(OrderStatus.CANCELLED) * 100.0 / orders.size());
+        analytics.setTopFiveSellingProducts(toTopSellingProducts(totals.productTotals()));
+        analytics.setTopFiveSellingCategories(toTopSellingCategories(totals.categoryTotals()));
         return analytics;
     }
 
     public ClientAnalytics getClientAnalytics(String userId) {
         List<Order> orders = orderRepository.findAllByUserId(userId);
+        OrderTotals totals = aggregateOrders(orders);
         ClientAnalytics analytics = new ClientAnalytics();
-        Map<String, ProductTotals> productTotals = new LinkedHashMap<>();
-        Map<String, Long> categoryTotals = new LinkedHashMap<>();
-        BigDecimal totalSpent = BigDecimal.ZERO;
-        long productsPurchased = 0;
-        long pending = 0;
-        long confirmed = 0;
-        long processing = 0;
-        long delivered = 0;
-        long cancelled = 0;
-
-        for (Order order : orders) {
-            if (order.getStatus() != null) {
-                switch (order.getStatus()) {
-                    case PENDING -> pending++;
-                    case CONFIRMED -> confirmed++;
-                    case PROCESSING -> processing++;
-                    case DELIVERED -> delivered++;
-                    case CANCELLED -> cancelled++;
-                }
-            }
-
-            if (order.getStatus() == OrderStatus.CANCELLED) {
-                continue;
-            }
-
-            totalSpent = totalSpent.add(orderTotal(order));
-            for (OrderItem item : orderItems(order)) {
-                long quantity = itemQuantity(item);
-                productsPurchased += quantity;
-                addProductTotals(productTotals, item, quantity);
-                addCategoryTotals(categoryTotals, item.getCategory(), quantity);
-            }
-        }
 
         Set<String> orderGroupIds = orders.stream()
                 .map(Order::getOrderGroupId)
@@ -124,18 +63,46 @@ public class AnalyticsService {
                 .filter(order -> order.getOrderGroupId() == null || order.getOrderGroupId().isBlank())
                 .count();
 
-        analytics.setTotalSpent(totalSpent.longValue());
+        analytics.setTotalSpent(totals.amount().longValue());
         analytics.setTotalOrders(orderGroupIds.size() + ungroupedOrders);
         analytics.setTotalFulfillmentOrders(orders.size());
-        analytics.setTotalProductsPurchased(productsPurchased);
-        analytics.setTotalPendingOrders(pending);
-        analytics.setTotalConfirmedOrders(confirmed);
-        analytics.setTotalProcessingOrders(processing);
-        analytics.setTotalDeliveredOrders(delivered);
-        analytics.setTotalCancelledOrders(cancelled);
-        analytics.setTopFivePurchasedProducts(toTopPurchasedProducts(productTotals));
-        analytics.setTopFiveFavoriteCategories(toTopSellingCategories(categoryTotals));
+        analytics.setTotalProductsPurchased(totals.quantity());
+        analytics.setTotalPendingOrders(totals.count(OrderStatus.PENDING));
+        analytics.setTotalConfirmedOrders(totals.count(OrderStatus.CONFIRMED));
+        analytics.setTotalProcessingOrders(totals.count(OrderStatus.PROCESSING));
+        analytics.setTotalDeliveredOrders(totals.count(OrderStatus.DELIVERED));
+        analytics.setTotalCancelledOrders(totals.count(OrderStatus.CANCELLED));
+        analytics.setTopFivePurchasedProducts(toTopPurchasedProducts(totals.productTotals()));
+        analytics.setTopFiveFavoriteCategories(toTopSellingCategories(totals.categoryTotals()));
         return analytics;
+    }
+
+    private OrderTotals aggregateOrders(List<Order> orders) {
+        Map<OrderStatus, Long> statusCounts = new EnumMap<>(OrderStatus.class);
+        Map<String, ProductTotals> productTotals = new LinkedHashMap<>();
+        Map<String, Long> categoryTotals = new LinkedHashMap<>();
+        BigDecimal amount = BigDecimal.ZERO;
+        long quantityTotal = 0;
+
+        for (Order order : orders) {
+            if (order.getStatus() != null) {
+                statusCounts.merge(order.getStatus(), 1L, Long::sum);
+            }
+
+            if (order.getStatus() == OrderStatus.CANCELLED) {
+                continue;
+            }
+
+            amount = amount.add(orderTotal(order));
+            for (OrderItem item : orderItems(order)) {
+                long quantity = itemQuantity(item);
+                quantityTotal += quantity;
+                addProductTotals(productTotals, item, quantity);
+                addCategoryTotals(categoryTotals, item.getCategory(), quantity);
+            }
+        }
+
+        return new OrderTotals(amount, quantityTotal, statusCounts, productTotals, categoryTotals);
     }
 
     private List<OrderItem> orderItems(Order order) {
@@ -189,39 +156,47 @@ public class AnalyticsService {
     }
 
     private List<TopSellingProduct> toTopSellingProducts(Map<String, ProductTotals> totals) {
-        List<TopSellingProduct> products = new ArrayList<>();
-        totals.values().stream()
-                .sorted(Comparator.comparingLong((ProductTotals product) -> product.quantity).reversed()
-                        .thenComparing(product -> product.revenue, Comparator.reverseOrder()))
-                .limit(5)
-                .forEach(product -> {
-                    TopSellingProduct result = new TopSellingProduct();
-                    result.setProductId(product.productId);
-                    result.setProductName(product.productName);
-                    result.setImages(product.images);
-                    result.setQuantitySold(product.quantity);
-                    result.setTotalRevenue(product.revenue);
-                    products.add(result);
-                });
-        return products;
+        return toTopProducts(totals, product -> {
+            TopSellingProduct result = new TopSellingProduct();
+            result.setProductId(product.productId);
+            result.setProductName(product.productName);
+            result.setImages(product.images);
+            result.setQuantitySold(product.quantity);
+            result.setTotalRevenue(product.revenue);
+            return result;
+        });
     }
 
     private List<TopPurchasedProduct> toTopPurchasedProducts(Map<String, ProductTotals> totals) {
-        List<TopPurchasedProduct> products = new ArrayList<>();
-        totals.values().stream()
+        return toTopProducts(totals, product -> {
+            TopPurchasedProduct result = new TopPurchasedProduct();
+            result.setProductId(product.productId);
+            result.setProductName(product.productName);
+            result.setImages(product.images);
+            result.setQuantityPurchased(product.quantity);
+            result.setTotalSpent(product.revenue);
+            return result;
+        });
+    }
+
+    private <T> List<T> toTopProducts(Map<String, ProductTotals> totals, Function<ProductTotals, T> mapper) {
+        return totals.values().stream()
                 .sorted(Comparator.comparingLong((ProductTotals product) -> product.quantity).reversed()
                         .thenComparing(product -> product.revenue, Comparator.reverseOrder()))
                 .limit(5)
-                .forEach(product -> {
-                    TopPurchasedProduct result = new TopPurchasedProduct();
-                    result.setProductId(product.productId);
-                    result.setProductName(product.productName);
-                    result.setImages(product.images);
-                    result.setQuantityPurchased(product.quantity);
-                    result.setTotalSpent(product.revenue);
-                    products.add(result);
-                });
-        return products;
+                .map(mapper)
+                .collect(Collectors.toList());
+    }
+
+    private record OrderTotals(
+            BigDecimal amount,
+            long quantity,
+            Map<OrderStatus, Long> statusCounts,
+            Map<String, ProductTotals> productTotals,
+            Map<String, Long> categoryTotals) {
+        private long count(OrderStatus status) {
+            return statusCounts.getOrDefault(status, 0L);
+        }
     }
 
     private static class ProductTotals {
