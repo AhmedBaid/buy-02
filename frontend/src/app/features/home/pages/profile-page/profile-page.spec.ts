@@ -474,6 +474,20 @@ describe('ProfilePage', () => {
     expect(orderService.getSellerOrders).not.toHaveBeenCalled();
   });
 
+  it('reports order loading failures for sellers and clients', () => {
+    userService.currentUser.set({ role: 'SELLER' });
+    orderService.getSellerOrders.mockReturnValue(
+      throwError(() => ({ error: { message: 'seller orders failed' } })),
+    );
+    component.loadOrders();
+    expect(toast.show).toHaveBeenCalledWith('seller orders failed', 'error', 3500);
+
+    userService.currentUser.set({ role: 'CLIENT' });
+    orderService.getClientOrders.mockReturnValue(throwError(() => ({})));
+    component.loadOrders();
+    expect(toast.show).toHaveBeenCalledWith('Unable to load your orders.', 'error', 3500);
+  });
+
   it('renders analytics loading, empty, and error states', () => {
     userService.currentUser.set({ role: 'CLIENT' });
     const analytics = new Subject<any>();
