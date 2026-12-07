@@ -43,6 +43,7 @@ describe('ProductService', () => {
       && req.params.get('minPrice') === '100'
       && req.params.get('maxPrice') === '500'
       && req.params.get('sort') === 'price,asc');
+    expect(request.request.method).toBe('GET');
     request.flush({ content: [] });
   });
 
