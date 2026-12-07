@@ -70,5 +70,8 @@ describe('Login', () => {
     component.onSubmit();
 
     expect(component.backendError()).toBe('The identifications are incorrect.');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent)
+      .toContain('The identifications are incorrect.');
   });
 });

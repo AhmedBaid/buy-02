@@ -112,7 +112,7 @@ describe('DashboardPage', () => {
   it('updates product data, removes old media, and uploads new media', () => {
     const original: any = {
       id: 'p-1', name: 'Old', description: null, price: 10, quantity: 1,
-      imageUrls: ['/media/images/old-id'],
+      category: 'Home', imageUrls: ['/media/images/old-id'],
     };
     const other: any = { id: 'p-2' };
     const newFile = new File(['image'], 'new.jpg');
@@ -128,7 +128,7 @@ describe('DashboardPage', () => {
     component.onUpdateProduct();
 
     expect(productService.updateProduct).toHaveBeenCalledWith('p-1', {
-      name: 'New', description: null, price: 10, quantity: 1,
+      name: 'New', description: null, price: 10, quantity: 1, category: 'Home',
     });
     expect(productService.deleteImage).toHaveBeenCalledWith('old-id');
     expect(productService.uploadImages).toHaveBeenCalledWith([newFile], 'p-1');
@@ -153,7 +153,8 @@ describe('DashboardPage', () => {
 
   it('reports product and media update failures', () => {
     const product: any = {
-      id: 'p-1', name: 'Product', description: null, price: 10, quantity: 1, imageUrls: [],
+      id: 'p-1', name: 'Product', description: null, price: 10, quantity: 1,
+      category: 'Home', imageUrls: [],
     };
     component.editProduct(product);
     productService.updateProduct.mockReturnValueOnce(

@@ -20,6 +20,7 @@ export class Login {
   private toastService = inject(ToastService);
 
   showPassword = signal(false);
+  backendError = signal<string | null>(null);
 
   loginForm: FormGroup = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -31,6 +32,8 @@ export class Login {
   }
 
   onSubmit(): void {
+    this.backendError.set(null);
+
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
       return;
@@ -45,8 +48,12 @@ export class Login {
       },
       error: (err) => {
         this.userService.SetCurrentUser(null);
-        const errorMessage = err?.error?.message || 'invalid credentials, please try again.';
-        this.toastService.show(errorMessage, 'error', 3500);
+        const errorMessage = err?.error?.message;
+        if (err?.status === 400 || err?.status === 401) {
+          this.backendError.set(errorMessage || 'The identifications are incorrect.');
+          return;
+        }
+        this.toastService.show(errorMessage || 'Unable to log in. Please try again.', 'error', 3500);
       },
     });
   }
