@@ -39,12 +39,13 @@ class ProductControllerTest {
     void list_delegatesPageableAndWrapsProductsInPagedModel() {
         var pageable = PageRequest.of(1, 5);
         var response = productResponse("product-1", "seller-1");
-        when(service.list(pageable)).thenReturn(new PageImpl<>(List.of(response), pageable, 1));
+        when(service.search(pageable, "keyboard", ProductCategory.Electronics, 20.0, 100.0))
+                .thenReturn(new PageImpl<>(List.of(response), pageable, 1));
 
-        var result = controller.list(pageable);
+        var result = controller.list(pageable, "keyboard", ProductCategory.Electronics, 20.0, 100.0);
 
         assertEquals(List.of(response), result.getContent());
-        verify(service).list(pageable);
+        verify(service).search(pageable, "keyboard", ProductCategory.Electronics, 20.0, 100.0);
     }
 
     @Test

@@ -16,6 +16,7 @@ export abstract class PaginatedProductsPage implements OnInit {
   pageSize = 20;
   isLoading = false;
   hasMoreData = true;
+  private requestVersion = 0;
 
   protected abstract requestProducts(
     page: number,
@@ -33,18 +34,31 @@ export abstract class PaginatedProductsPage implements OnInit {
     if (this.isLoading || !this.hasMoreData) return;
 
     this.isLoading = true;
+    const requestVersion = this.requestVersion;
     this.requestProducts(this.currentPage, this.pageSize).subscribe({
       next: (response) => {
+        if (requestVersion !== this.requestVersion) return;
         this.products.set([...this.products(), ...response.content]);
         this.pageMetadata = response.page;
         this.hasMoreData = this.currentPage < response.page.totalPages - 1;
         this.isLoading = false;
       },
       error: (error) => {
+        if (requestVersion !== this.requestVersion) return;
         this.showFetchError(error.error?.message || 'Failed to fetch products');
         this.isLoading = false;
       },
     });
+  }
+
+  protected refreshProducts(): void {
+    this.requestVersion++;
+    this.currentPage = 0;
+    this.pageMetadata = undefined;
+    this.hasMoreData = true;
+    this.products.set([]);
+    this.isLoading = false;
+    this.fetchProducts();
   }
 
   @HostListener('window:scroll')

@@ -6,7 +6,7 @@ Spring Boot microservice that manages products (CRUD). Data is stored in MongoDB
 
 | Method | Path               | Access         | Description                                   |
 | ------ | ------------------ | -------------- | --------------------------------------------- |
-| GET    | `/products`        | Public         | List products (paged: `page`, `size`, `sort`) |
+| GET    | `/products`        | Public         | Search/filter products (paged: `page`, `size`, `sort`; optional `name`, `category`, `minPrice`, `maxPrice`) |
 | GET    | `/products/{id}`   | Public         | Get one product                               |
 | GET    | `/products/me`     | SELLER         | List my products                              |
 | POST   | `/products`        | SELLER         | Create a product                              |
@@ -29,6 +29,11 @@ Spring Boot microservice that manages products (CRUD). Data is stored in MongoDB
 
 Rules: `name` required (max 100), `price` > 0, `quantity` >= 0, and `category` must be one of
 `Electronics`, `Fashion`, `Home`, `Beauty`, `Sports`, `Books`, `Games`, or `Food`.
+
+The public product list matches `name` case-insensitively and accepts optional `category`,
+`minPrice`, and `maxPrice` query parameters. These filters are combined, and the price bounds
+are inclusive. For example, `/products?name=shoe&category=Fashion&minPrice=20&maxPrice=100`
+returns matching products with the requested pagination and sorting.
 
 ### Status codes
 

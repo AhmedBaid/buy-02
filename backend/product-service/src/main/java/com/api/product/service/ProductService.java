@@ -2,9 +2,14 @@ package com.api.product.service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
 import com.api.product.client.MediaClient;
@@ -13,6 +18,7 @@ import com.api.product.dto.ProductResponse;
 import com.api.product.exception.InsufficientStockException;
 import com.api.product.exception.ProductNotFoundException;
 import com.api.product.model.Product;
+import com.api.product.model.ProductCategory;
 import com.api.product.repository.ProductRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -25,6 +31,7 @@ import lombok.RequiredArgsConstructor;
 public class ProductService {
     private final ProductRepository repo;
     private final MediaClient mediaClient;
+    private final MongoTemplate mongoTemplate;
 
     public ProductResponse create(ProductRequest req, String sellerId) {
         Product p = new Product();
@@ -34,7 +41,29 @@ public class ProductService {
     }
 
     public Page<ProductResponse> list(Pageable pageable) {
-        return withImages(repo.findAll(pageable));
+        return search(pageable, null, null, null, null);
+    }
+
+    public Page<ProductResponse> search(
+            Pageable pageable,
+            String name,
+            ProductCategory category,
+            Double minPrice,
+            Double maxPrice) {
+        if (minPrice != null && (!Double.isFinite(minPrice) || minPrice < 0)
+                || maxPrice != null && (!Double.isFinite(maxPrice) || maxPrice < 0)) {
+            throw new IllegalArgumentException("Price filters must be finite and non-negative");
+        }
+        if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
+            throw new IllegalArgumentException("Minimum price cannot exceed maximum price");
+        }
+
+        Query filterQuery = productFilter(name, category, minPrice, maxPrice);
+        long total = mongoTemplate.count(filterQuery, Product.class);
+        List<Product> products = mongoTemplate.find(
+                productFilter(name, category, minPrice, maxPrice).with(pageable),
+                Product.class);
+        return withImages(new PageImpl<>(products, pageable, total));
     }
 
     public Page<ProductResponse> listMine(String userId, Pageable pageable) {
@@ -106,6 +135,32 @@ public class ProductService {
 
     private static List<String> urlsOf(Map<String, List<String>> images, String productId) {
         return images == null ? null : images.getOrDefault(productId, List.of());
+    }
+
+    private static Query productFilter(
+            String name,
+            ProductCategory category,
+            Double minPrice,
+            Double maxPrice) {
+        Query query = new Query();
+        if (name != null && !name.isBlank()) {
+            query.addCriteria(Criteria.where("name")
+                    .regex(Pattern.compile(Pattern.quote(name.trim()), Pattern.CASE_INSENSITIVE)));
+        }
+        if (category != null) {
+            query.addCriteria(Criteria.where("category").is(category));
+        }
+        if (minPrice != null || maxPrice != null) {
+            Criteria priceCriteria = Criteria.where("price");
+            if (minPrice != null) {
+                priceCriteria.gte(minPrice);
+            }
+            if (maxPrice != null) {
+                priceCriteria.lte(maxPrice);
+            }
+            query.addCriteria(priceCriteria);
+        }
+        return query;
     }
 
     private void apply(Product p, ProductRequest r) {
