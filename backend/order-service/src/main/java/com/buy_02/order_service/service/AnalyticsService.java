@@ -89,7 +89,7 @@ public class AnalyticsService {
                 statusCounts.merge(order.getStatus(), 1L, Long::sum);
             }
 
-            if (order.getStatus() == OrderStatus.CANCELLED) {
+            if (order.getStatus() != OrderStatus.DELIVERED) {
                 continue;
             }
 

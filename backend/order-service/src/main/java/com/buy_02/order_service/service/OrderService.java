@@ -197,10 +197,24 @@ public class OrderService {
                         HttpStatus.FORBIDDEN);
             }
 
-            if (order.getStatus() != OrderStatus.PENDING) {
+            if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.CONFIRMED) {
                 throw new GlobalException(
-                        "Only pending orders can be canceled",
+                        "Only pending and confirmed orders can be canceled",
                         HttpStatus.BAD_REQUEST);
+            }
+        }
+
+        for (Order order : orders) {
+            if (order.getItems() == null) {
+                continue;
+            }
+            for (OrderItem item : order.getItems()) {
+                if (item.getProductId() == null || item.getQuantity() == null || item.getQuantity() <= 0) {
+                    continue;
+                }
+                if (!productClient.restoreStock(item.getProductId(), item.getQuantity(), order.getSellerId())) {
+                    continue;
+                }
             }
         }
 

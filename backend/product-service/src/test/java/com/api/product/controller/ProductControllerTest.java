@@ -102,6 +102,18 @@ class ProductControllerTest {
     }
 
     @Test
+    void increaseStock_usesAuthenticatedSeller() {
+        when(authentication.getName()).thenReturn("seller-1");
+        when(service.increaseStock("product-1", 2L, "seller-1")).thenReturn(5L);
+
+        var result = controller.increaseStock("product-1", 2L, authentication);
+
+        assertEquals("product-1", result.id());
+        assertEquals(5L, result.quantity());
+        verify(service).increaseStock("product-1", 2L, "seller-1");
+    }
+
+    @Test
     void create_delegatesRequestAndAuthenticatedUser() {
         var request = request();
         var expected = productResponse("product-1", "seller-1");

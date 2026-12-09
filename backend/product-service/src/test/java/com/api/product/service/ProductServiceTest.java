@@ -300,6 +300,28 @@ class ProductServiceTest {
         verifyNoInteractions(repository);
     }
 
+    @Test
+    void increaseStock_addsQuantityForTheOwningSeller() {
+        var product = product("product-1", "seller-1");
+        product.setQuantity(3L);
+        when(repository.findById("product-1")).thenReturn(Optional.of(product));
+        when(repository.save(product)).thenReturn(product);
+
+        long updated = service.increaseStock("product-1", 2L, "seller-1");
+
+        assertEquals(5L, updated);
+        verify(repository).save(product);
+    }
+
+    @Test
+    void increaseStock_rejectsNonPositiveQuantitiesBeforeQuerying() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.increaseStock("product-1", 0L, "seller-1"));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.increaseStock("product-1", -1L, "seller-1"));
+        verifyNoInteractions(repository);
+    }
+
     private static Product product(String id, String userId) {
         var product = new Product();
         product.setId(id);
