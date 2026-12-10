@@ -64,7 +64,7 @@ def rollbackToLastHealthyRelease() {
     def rollbackStatus = sh(
         returnStatus: true,
         script: '''
-            
+
             test -f .env
             IMAGE_TAG=last-successful
             docker compose up -d --no-build --remove-orphans --wait --wait-timeout 180
@@ -185,16 +185,7 @@ pipeline {
                 '''
             }
         }
-        stage('E2E Tests') {
-            steps {
-                sh '''
-                    echo "Running E2E tests for frontend..."
-                    cd "$WORKSPACE/frontend"
-                    npm run e2e
-                    echo "E2E tests completed!"
-                '''
-            }
-        }
+
         // 5. SonarQube
         stage('SonarQube') {
             steps {
@@ -289,6 +280,21 @@ pipeline {
                     echo "Deployment completed. Container status:"
                     docker compose ps
                 '''
+            }
+        }
+        // 7. end to end tests
+        stage('E2E Tests') {
+            steps {
+                sh '''
+                echo "Installing Playwright Chromium..."
+                cd "$WORKSPACE/frontend"
+                npx playwright install chromium
+
+                echo "Running E2E tests..."
+                npm run e2e
+
+                echo "E2E tests completed!"
+            '''
             }
         }
     }

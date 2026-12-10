@@ -46,13 +46,25 @@ ng test
 
 ## Running end-to-end tests
 
-For end-to-end (e2e) testing, run:
+The Playwright E2E tests use the real backend through the frontend Caddy reverse proxy at
+`https://localhost:4200/api`. Start the Compose stack from the repository root first:
 
 ```bash
-ng e2e
+make run-dev
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+Then run the tests from `frontend/`:
+
+```bash
+npm run e2e
+```
+
+The Angular test server proxies `/api` to Caddy without removing the prefix; Caddy's `handle_path`
+then removes it before forwarding requests to the API gateway. This avoids connecting to the
+gateway's development-only host port directly.
+
+The tests create uniquely named users, products, addresses, and orders in the backend. Run them
+against a local test environment; the data is not automatically removed.
 
 ## Additional Resources
 

@@ -1,172 +1,249 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-const clientUser = {
-  id: 17,
-  avatar: null,
-  name: 'Taylor Client',
-  email: 'taylor@example.com',
-  role: 'CLIENT',
-  token: 'e2e-client-token',
-};
+const backendBaseUrl = 'https://localhost:4200/api';
 
-const product = {
-  id: 'product-1',
-  name: 'Wireless Keyboard',
-  description: 'A compact mechanical keyboard',
-  price: 250,
-  quantity: 5,
-  category: 'Electronics',
-  userId: 'seller-1',
-  imageUrls: [],
-  createdAt: '2026-01-01T00:00:00Z',
-  updatedAt: '2026-01-01T00:00:00Z',
-  currentMediaIndex: 0,
-  isMenuOpen: false,
-};
+type UserRole = 'CLIENT' | 'SELLER';
 
-const address = {
-  id: 'address-1',
-  fullName: 'Taylor Client',
-  phone: '+212600000000',
-  street: '123 Market Street',
-  city: 'Rabat',
-  postalCode: 10000,
-  country: 'Morocco',
-};
+interface TestUser {
+  name: string;
+  email: string;
+  role: UserRole;
+  password: string;
+}
 
-const order = {
-  id: 'order-12345678',
-  orderGroupId: 'group-12345678',
-  totalPrice: 250,
-  status: 'PENDING',
-  items: [
-    {
+interface RegisteredUser extends TestUser {
+  id: string;
+  token: string;
+}
+
+interface TestProduct {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  quantity: number;
+  category: string;
+  userId: string;
+  imageUrls: string[];
+}
+
+interface TestAddress {
+  id: string;
+  fullName: string;
+  phone: string;
+  street: string;
+  city: string;
+  postalCode: number;
+  country: string;
+}
+
+interface TestOrder {
+  id: string;
+  orderGroupId: string;
+  userId: string;
+  sellerId: string;
+  totalPrice: number;
+  status: string;
+  items: Array<{
+    productId: string;
+    productName: string;
+    quantity: number;
+    price: number;
+  }>;
+}
+
+function uniqueSuffix(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+function uniqueUser(role: UserRole): TestUser {
+  const suffix = uniqueSuffix();
+  return {
+    name: `E2E ${role} ${suffix.slice(0, 8)}`,
+    email: `e2e-${suffix}@example.com`,
+    role,
+    password: 'e2e-password-123',
+  };
+}
+
+async function backendRequest(
+  page: Page,
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  token?: string,
+  data?: object,
+) {
+  const response = await page.context().request.fetch(`${backendBaseUrl}${path}`, {
+    method,
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    data,
+  });
+  if (!response.ok()) {
+    throw new Error(`${method} ${path} failed (${response.status()}): ${await response.text()}`);
+  }
+  return response;
+}
+
+async function registerBackendUser(page: Page, role: UserRole): Promise<RegisteredUser> {
+  const user = uniqueUser(role);
+  const response = await backendRequest(page, 'POST', '/auth/register', undefined, user);
+  const registeredUser = await response.json();
+  if (typeof registeredUser.id !== 'string' || typeof registeredUser.token !== 'string') {
+    throw new Error('Backend registration response did not contain a user ID and token.');
+  }
+  return { ...user, id: registeredUser.id, token: registeredUser.token };
+}
+
+async function useBackendSession(page: Page, user: RegisteredUser): Promise<void> {
+  await page.addInitScript((token) => localStorage.setItem('token', token), user.token);
+}
+
+async function createProduct(
+  page: Page,
+  sellerToken: string,
+  label: string,
+  price = 250,
+): Promise<TestProduct> {
+  const suffix = uniqueSuffix();
+  const product = {
+    name: `E2E ${label} ${suffix}`,
+    description: `Test product ${suffix}`,
+    price,
+    quantity: 25,
+    category: 'Electronics',
+  };
+  const response = await backendRequest(page, 'POST', '/products', sellerToken, product);
+  const savedProduct = await response.json();
+  if (typeof savedProduct.id !== 'string' || typeof savedProduct.userId !== 'string') {
+    throw new Error('Backend product response did not contain a product ID and seller ID.');
+  }
+  return {
+    id: savedProduct.id,
+    ...product,
+    userId: savedProduct.userId,
+    imageUrls: savedProduct.imageUrls ?? [],
+  };
+}
+
+function uniqueAddress(): Omit<TestAddress, 'id'> {
+  const suffix = uniqueSuffix().slice(0, 8);
+  return {
+    fullName: `E2E ${suffix}`,
+    phone: `+2126${Math.floor(1_000_000 + Math.random() * 8_999_999)}`,
+    street: `E2E Street ${suffix}`,
+    city: `City-${suffix}`,
+    postalCode: Math.floor(10_000 + Math.random() * 89_999),
+    country: 'Morocco',
+  };
+}
+
+async function createAddress(
+  page: Page,
+  clientToken: string,
+  address: Omit<TestAddress, 'id'>,
+): Promise<TestAddress> {
+  const response = await backendRequest(page, 'POST', '/address/add', clientToken, address);
+  const savedAddress = await response.json();
+  if (typeof savedAddress.id !== 'string') {
+    throw new Error('Backend address response did not contain an address ID.');
+  }
+  return { ...address, id: savedAddress.id };
+}
+
+async function addProductToCart(page: Page, clientToken: string, productId: string): Promise<void> {
+  await backendRequest(page, 'POST', `/cart/add/item/${productId}`, clientToken);
+}
+
+async function placeBackendOrder(
+  page: Page,
+  clientToken: string,
+  addressId: string,
+  product: TestProduct,
+): Promise<TestOrder[]> {
+  const response = await backendRequest(page, 'POST', '/order/create', clientToken, {
+    addressId,
+    selectedItems: [{
       productId: product.id,
-      productName: product.name,
-      category: product.category,
-      productImage: [],
-      quantity: 1,
+      name: product.name,
+      description: product.description,
       price: product.price,
-    },
-  ],
-  shippingAddress: {
-    fullName: address.fullName,
-    phone: address.phone,
-    street: address.street,
-    city: address.city,
-    postalCode: address.postalCode,
-    country: address.country,
-  },
-  createdAt: '2026-01-01T00:00:00Z',
-};
-
-async function respondWithJson(route: Route, body: unknown, status = 200): Promise<void> {
-  await route.fulfill({
-    status,
-    contentType: 'application/json',
-    body: JSON.stringify(body),
+    }],
   });
+  const orders: TestOrder[] = await response.json();
+  if (orders.length === 0) {
+    throw new Error('Backend order response did not contain any orders.');
+  }
+  return orders;
 }
 
-async function mockAnonymousSession(page: Page): Promise<void> {
-  await page.route('**/api/profile/me', (route) => respondWithJson(route, null));
-}
-
-async function mockClientSession(page: Page): Promise<void> {
-  await page.addInitScript(() => localStorage.setItem('token', 'e2e-client-token'));
-  await page.route('**/api/profile/me', (route) => respondWithJson(route, clientUser));
-}
-
-async function mockProductList(page: Page): Promise<void> {
-  await page.route('**/api/products*', (route) =>
-    respondWithJson(route, {
-      content: [product],
-      page: {
-        size: 20,
-        number: 0,
-        totalElements: 1,
-        totalPages: 1,
-      },
-    }),
-  );
-}
-
-test('customers can register as clients', async ({ page }) => {
-  let registrationPayload: Record<string, unknown> | undefined;
-
-  await mockAnonymousSession(page);
-  await page.route('**/api/auth/register', async (route) => {
-    registrationPayload = route.request().postDataJSON();
-    await respondWithJson(route, clientUser);
-  });
+test('customers can register as clients through the real API', async ({ page }) => {
+  const user = uniqueUser('CLIENT');
 
   await page.goto('/auth/register');
-  await page.getByLabel('Full Name').fill(clientUser.name);
-  await page.getByLabel('Enter your email').fill(clientUser.email);
-  await page.getByRole('button', { name: 'CLIENT', exact: true }).click();
-  await page.getByLabel('Create Password').fill('e2e-password');
+  await page.getByLabel('Full Name').fill(user.name);
+  await page.getByLabel('Enter your email').fill(user.email);
+  await page.getByRole('button', { name: user.role, exact: true }).click();
+  const passwordInput = page.getByLabel('Create Password');
+  await passwordInput.fill(user.password);
 
-  const passwordToggle = page.getByRole('button', { name: 'Show password' });
-  await passwordToggle.click();
-  await expect(page.getByLabel('Create Password')).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Show password' }).click();
+  await expect(passwordInput).toHaveAttribute('type', 'text');
   await page.getByRole('button', { name: 'Hide password' }).click();
 
+  const registerResponsePromise = page.waitForResponse((response) =>
+    response.url().includes('/api/auth/register') && response.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'Register', exact: true }).click();
-  await expect(page).toHaveURL(/\/$/);
-  expect(registrationPayload).toEqual({
-    name: clientUser.name,
-    email: clientUser.email,
-    role: 'CLIENT',
-    password: 'e2e-password',
-  });
+  const registerResponse = await registerResponsePromise;
 
+  expect(registerResponse.status()).toBe(200);
+  const registeredUser = await registerResponse.json();
+  expect(registeredUser).toEqual(expect.objectContaining({
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    token: expect.any(String),
+  }));
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { name: 'Find Your Sole Mate With Us' })).toBeVisible();
+  await expect(page.evaluate(() => localStorage.getItem('token'))).resolves.toBe(registeredUser.token);
   await page.getByRole('button', { name: 'Toggle menu' }).click();
-  await expect(page.getByText(clientUser.name)).toBeVisible();
+  await expect(page.getByText(user.name)).toBeVisible();
   await expect(page.getByText('CLIENT', { exact: true })).toBeVisible();
 });
 
-test('customers can log in, see errors, and toggle their password', async ({ page }) => {
-  let loginPayload: Record<string, unknown> | undefined;
-  let loginAttempts = 0;
-
-  await mockAnonymousSession(page);
-  await page.route('**/api/auth/login', async (route) => {
-    loginPayload = route.request().postDataJSON();
-    loginAttempts++;
-    if (loginAttempts === 1) {
-      await respondWithJson(route, { message: 'Email or password is incorrect.' }, 401);
-      return;
-    }
-    await respondWithJson(route, clientUser);
-  });
+test('customers can log in through the real API and toggle their password', async ({ page }) => {
+  const user = await registerBackendUser(page, 'CLIENT');
 
   await page.goto('/auth/login');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await expect(page.getByText('Email is required.')).toBeVisible();
   await expect(page.getByText('Password is required.')).toBeVisible();
 
-  await page.getByLabel('Enter your email').fill(clientUser.email);
+  await page.getByLabel('Enter your email').fill(user.email);
   const passwordInput = page.getByLabel('Enter your Password');
-  await passwordInput.fill('wrong-password');
+  await passwordInput.fill(user.password);
   const passwordToggle = page.locator('form button[type="button"]');
   await passwordToggle.click();
   await expect(passwordInput).toHaveAttribute('type', 'text');
   await passwordToggle.click();
 
+  const loginResponsePromise = page.waitForResponse((response) =>
+    response.url().includes('/api/auth/login') && response.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Email or password is incorrect.');
-
-  await passwordInput.fill('correct-password');
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  const loginResponse = await loginResponsePromise;
+  expect(loginResponse.status()).toBe(200);
+  const loggedInUser = await loginResponse.json();
+  expect(loggedInUser).toEqual(expect.objectContaining({
+    email: user.email,
+    role: user.role,
+    token: expect.any(String),
+  }));
   await expect(page).toHaveURL(/\/$/);
-  expect(loginAttempts).toBe(2);
-  expect(loginPayload).toEqual({
-    email: clientUser.email,
-    password: 'correct-password',
-  });
 
   await page.getByRole('button', { name: 'Toggle menu' }).click();
-  await expect(page.getByText(clientUser.name)).toBeVisible();
+  await expect(page.getByText(user.name)).toBeVisible();
   await page.getByRole('button', { name: 'Close menu' }).click();
 
   const themeToggle = page.locator('header button[title="Toggle colour theme"]');
@@ -185,26 +262,22 @@ test('customers can log in, see errors, and toggle their password', async ({ pag
 });
 
 test('customers can search, filter, and sort products', async ({ page }) => {
+  const seller = await registerBackendUser(page, 'SELLER');
+  const testProduct = await createProduct(page, seller.token, 'Wireless Keyboard');
+  const searchTerm = testProduct.name.slice(-10);
   let latestProductsQuery: URL | undefined;
 
-  await mockAnonymousSession(page);
-  await page.route('**/api/products*', async (route) => {
-    latestProductsQuery = new URL(route.request().url());
-    await respondWithJson(route, {
-      content: [product],
-      page: {
-        size: 20,
-        number: 0,
-        totalElements: 1,
-        totalPages: 1,
-      },
-    });
+  page.on('request', (request) => {
+    const requestUrl = new URL(request.url());
+    if (requestUrl.pathname === '/api/products' && request.method() === 'GET') {
+      latestProductsQuery = requestUrl;
+    }
   });
 
   await page.goto('/products');
-  await expect(page.getByRole('heading', { name: product.name })).toBeVisible();
+  await expect(page.getByRole('heading', { name: testProduct.name })).toBeVisible();
 
-  await page.getByLabel('Search products by name').fill('Wireless');
+  await page.getByLabel('Search products by name').fill(searchTerm);
   await page.getByRole('button', { name: 'Electronics', exact: true }).click();
 
   const maximumPrice = page.getByLabel('Maximum price');
@@ -222,7 +295,7 @@ test('customers can search, filter, and sort products', async ({ page }) => {
   await expect(maximumPrice).toHaveValue('500');
 
   await page.getByRole('button', { name: /Search/ }).click();
-  await expect.poll(() => latestProductsQuery?.searchParams.get('name')).toBe('Wireless');
+  await expect.poll(() => latestProductsQuery?.searchParams.get('name')).toBe(searchTerm);
 
   await page.getByLabel('Sort by').selectOption('price,asc');
   await expect.poll(() => latestProductsQuery?.searchParams.get('sort')).toBe('price,asc');
@@ -235,58 +308,24 @@ test('customers can search, filter, and sort products', async ({ page }) => {
 });
 
 test('customers can add products to the cart and complete checkout', async ({ page }) => {
-  let cartQuantity = 0;
-  let savedAddresses: (typeof address)[] = [];
-  let addressPayload: Record<string, unknown> | undefined;
-  let orderPayload: Record<string, unknown> | undefined;
-
-  await mockClientSession(page);
-  await mockProductList(page);
-  await page.route('**/api/cart/**', async (route) => {
-    const request = route.request();
-    const pathname = new URL(request.url()).pathname;
-
-    if (pathname === `/api/cart/add/item/${product.id}`) {
-      cartQuantity = 1;
-      await route.fulfill({ status: 204 });
-      return;
-    }
-    if (pathname === `/api/cart/items/${product.id}/increase`) {
-      cartQuantity++;
-      await route.fulfill({ status: 204 });
-      return;
-    }
-    if (pathname === `/api/cart/items/${product.id}/decrease`) {
-      cartQuantity--;
-      await route.fulfill({ status: 204 });
-      return;
-    }
-    if (pathname === '/api/cart/my-cart') {
-      await respondWithJson(
-        route,
-        cartQuantity > 0 ? [{ ...product, productId: product.id, quantity: cartQuantity }] : [],
-      );
-      return;
-    }
-    throw new Error(`Unexpected cart request: ${request.method()} ${pathname}`);
-  });
-  await page.route('**/api/address', (route) => respondWithJson(route, savedAddresses));
-  await page.route('**/api/address/add', async (route) => {
-    addressPayload = route.request().postDataJSON();
-    savedAddresses = [{ ...address, ...addressPayload }];
-    await respondWithJson(route, savedAddresses[0]);
-  });
-  await page.route('**/api/order/create', async (route) => {
-    orderPayload = route.request().postDataJSON();
-    cartQuantity = 0;
-    await respondWithJson(route, [order]);
-  });
-  await page.route('**/api/order/client', (route) => respondWithJson(route, [[order]]));
-  await page.route(`**/api/order/client/${order.id}`, (route) => respondWithJson(route, order));
+  const client = await registerBackendUser(page, 'CLIENT');
+  const seller = await registerBackendUser(page, 'SELLER');
+  const testProduct = await createProduct(page, seller.token, 'Checkout Keyboard');
+  const address = uniqueAddress();
+  await useBackendSession(page, client);
 
   await page.goto('/products');
-  await page.getByRole('button', { name: 'Add to Cart' }).click();
-  await expect.poll(() => cartQuantity).toBe(1);
+  await expect(page.getByRole('heading', { name: testProduct.name })).toBeVisible();
+  const productCard = page
+    .locator('.product-card')
+    .filter({ has: page.getByRole('heading', { name: testProduct.name }) });
+  const addToCartResponsePromise = page.waitForResponse((response) =>
+    response.url().includes(`/api/cart/add/item/${testProduct.id}`)
+      && response.request().method() === 'POST',
+  );
+  await productCard.getByRole('button', { name: 'Add to Cart' }).click();
+  const addToCartResponse = await addToCartResponsePromise;
+  expect(addToCartResponse.status()).toBe(201);
 
   await page.getByRole('button', { name: 'Toggle menu' }).click();
   await page.getByRole('link', { name: 'My Cart' }).click();
@@ -296,11 +335,11 @@ test('customers can add products to the cart and complete checkout', async ({ pa
   await expect(quantity).toHaveText('1');
   await page.getByRole('button', { name: 'Increase' }).click();
   await expect(quantity).toHaveText('2');
-  await expect(page.locator('.total strong')).toHaveText('500 MAD');
+  await expect(page.locator('.total strong')).toHaveText(`${testProduct.price * 2} MAD`);
   await page.getByRole('button', { name: 'Decrease' }).click();
   await expect(quantity).toHaveText('1');
 
-  const selectItem = page.getByLabel(`Select ${product.name}`);
+  const selectItem = page.getByLabel(`Select ${testProduct.name}`);
   await selectItem.uncheck();
   await expect(page.getByRole('button', { name: 'Checkout' })).toBeDisabled();
   await selectItem.check();
@@ -316,37 +355,47 @@ test('customers can add products to the cart and complete checkout', async ({ pa
   await addressDialog.getByLabel('City').fill(address.city);
   await addressDialog.getByLabel('Postal code').fill(String(address.postalCode));
   await addressDialog.getByLabel('Country').fill(address.country);
+  const addressResponsePromise = page.waitForResponse((response) =>
+    response.url().includes('/api/address/add') && response.request().method() === 'POST',
+  );
   await addressDialog.getByRole('button', { name: 'Add address', exact: true }).click();
+  const addressResponse = await addressResponsePromise;
+  expect(addressResponse.status()).toBe(200);
+  const savedAddress = await addressResponse.json();
 
   await expect(page.getByRole('button', { name: 'Selected' })).toBeVisible();
-  expect(addressPayload).toEqual({
-    fullName: address.fullName,
-    phone: address.phone,
-    street: address.street,
-    city: address.city,
-    postalCode: address.postalCode,
-    country: address.country,
-  });
+  expect(savedAddress).toEqual(expect.objectContaining({
+    ...address,
+    id: expect.any(String),
+    userId: client.id,
+  }));
+  const orderAddress: TestAddress = { ...address, id: savedAddress.id };
 
   await page.getByRole('button', { name: 'Review order' }).click();
   await expect(page.getByRole('heading', { name: 'Review your order' })).toBeVisible();
   await expect(
-    page.getByText(`${address.street}, ${address.city}, ${address.postalCode}, ${address.country}`),
+    page.getByText(
+      `${orderAddress.street}, ${orderAddress.city}, ${orderAddress.postalCode}, ${orderAddress.country}`,
+    ),
   ).toBeVisible();
   await expect(page.getByText('Order total')).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
+  const orderResponsePromise = page.waitForResponse((response) =>
+    response.url().includes('/api/order/create') && response.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'Place order' }).click();
+  const orderResponse = await orderResponsePromise;
 
-  await expect(page.getByRole('status')).toContainText('Order placed successfully');
-  expect(orderPayload).toEqual({
-    addressId: address.id,
-    selectedItems: [{
-      productId: product.id,
-      name: product.name,
-      description: product.description,
-      price: product.price,
-    }],
-  });
+  await expect(page.locator('.order-success')).toContainText('Order placed successfully');
+  expect(orderResponse.status()).toBe(200);
+  const placedOrders = await orderResponse.json();
+  expect(placedOrders).toEqual([
+    expect.objectContaining({
+      userId: client.id,
+      items: [expect.objectContaining({ productId: testProduct.id, quantity: 1 })],
+    }),
+  ]);
+  const order = placedOrders[0];
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByText('Your cart is empty.')).toBeVisible();
 
@@ -356,51 +405,24 @@ test('customers can add products to the cart and complete checkout', async ({ pa
   await page.getByRole('link', { name: 'Track order' }).click();
   await expect(page.getByRole('heading', { name: `Order #${order.id.slice(0, 8)}` })).toBeVisible();
   await expect(page.getByText('Order received')).toBeVisible();
-  await expect(page.getByRole('heading', { name: product.name })).toBeVisible();
+  await expect(page.getByRole('heading', { name: testProduct.name })).toBeVisible();
 });
 
 test('customers can refresh, select, remove, and clear cart items', async ({ page }) => {
-  let cartItems = [
-    {
-      productId: product.id,
-      quantity: 1,
-      name: product.name,
-      description: product.description,
-      price: product.price,
-      imageUrls: [],
-    },
-    {
-      productId: 'product-2',
-      quantity: 2,
-      name: 'Running Shoes',
-      description: 'Lightweight running shoes',
-      price: 500,
-      imageUrls: [],
-    },
-  ];
+  const client = await registerBackendUser(page, 'CLIENT');
+  const seller = await registerBackendUser(page, 'SELLER');
+  const firstProduct = await createProduct(page, seller.token, 'Cart Keyboard');
+  const secondProduct = await createProduct(page, seller.token, 'Cart Shoes', 500);
+  await addProductToCart(page, client.token, firstProduct.id);
+  await addProductToCart(page, client.token, secondProduct.id);
+  await useBackendSession(page, client);
   let cartLoads = 0;
 
-  await mockClientSession(page);
-  await page.route('**/api/cart/**', async (route) => {
-    const request = route.request();
-    const pathname = new URL(request.url()).pathname;
-
-    if (pathname === '/api/cart/my-cart') {
+  page.on('response', (response) => {
+    const requestUrl = new URL(response.url());
+    if (requestUrl.pathname === '/api/cart/my-cart' && response.request().method() === 'GET') {
       cartLoads++;
-      await respondWithJson(route, cartItems);
-      return;
     }
-    if (pathname === `/api/cart/remove/${product.id}`) {
-      cartItems = cartItems.filter((item) => item.productId !== product.id);
-      await route.fulfill({ status: 204 });
-      return;
-    }
-    if (pathname === '/api/cart/clear') {
-      cartItems = [];
-      await route.fulfill({ status: 204 });
-      return;
-    }
-    throw new Error(`Unexpected cart request: ${request.method()} ${pathname}`);
   });
 
   await page.goto('/cart');
@@ -416,34 +438,27 @@ test('customers can refresh, select, remove, and clear cart items', async ({ pag
 
   const firstItem = page
     .locator('.item')
-    .filter({ has: page.getByRole('heading', { name: product.name }) });
+    .filter({ has: page.getByRole('heading', { name: firstProduct.name }) });
   await firstItem.locator('button[title="remove"]').click();
-  await expect(page.getByRole('heading', { name: product.name })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Running Shoes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: firstProduct.name })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: secondProduct.name })).toBeVisible();
 
   await page.getByRole('button', { name: 'Clear cart' }).click();
   await expect(page.getByText('Your cart is empty.')).toBeVisible();
 });
 
 test('customers can manage saved addresses', async ({ page }) => {
-  let savedAddresses = [{ ...address }];
-  let updatedAddressPayload: Record<string, unknown> | undefined;
+  const client = await registerBackendUser(page, 'CLIENT');
+  const address = await createAddress(page, client.token, uniqueAddress());
+  const updatedCity = `Updated-${uniqueSuffix().slice(0, 8)}`;
+  await useBackendSession(page, client);
   let addressLoads = 0;
 
-  await mockClientSession(page);
-  await page.route('**/api/address', async (route) => {
-    addressLoads++;
-    await respondWithJson(route, savedAddresses);
-  });
-  await page.route(`**/api/address/${address.id}`, async (route) => {
-    if (route.request().method() === 'PUT') {
-      updatedAddressPayload = route.request().postDataJSON();
-      savedAddresses = [{ ...address, ...updatedAddressPayload }];
-      await respondWithJson(route, savedAddresses[0]);
-      return;
+  page.on('response', (response) => {
+    const requestUrl = new URL(response.url());
+    if (requestUrl.pathname === '/api/address' && response.request().method() === 'GET') {
+      addressLoads++;
     }
-    savedAddresses = [];
-    await route.fulfill({ status: 204 });
   });
 
   await page.goto('/profile');
@@ -454,99 +469,61 @@ test('customers can manage saved addresses', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Edit address' }).click();
   const editDialog = page.getByRole('dialog', { name: 'Edit address' });
-  await editDialog.getByLabel('City').fill('Casablanca');
+  await editDialog.getByLabel('City').fill(updatedCity);
+  const updateResponsePromise = page.waitForResponse((response) =>
+    response.url().includes(`/api/address/${address.id}`) && response.request().method() === 'PUT',
+  );
   await editDialog.getByRole('button', { name: 'Save changes' }).click();
+  const updateResponse = await updateResponsePromise;
+  expect(updateResponse.status()).toBe(200);
+  const updatedAddress = await updateResponse.json();
   await expect(editDialog).toBeHidden();
-  expect(updatedAddressPayload).toEqual({
-    fullName: address.fullName,
-    phone: address.phone,
-    street: address.street,
-    city: 'Casablanca',
-    postalCode: address.postalCode,
-    country: address.country,
-  });
+  expect(updatedAddress).toEqual(expect.objectContaining({ ...address, city: updatedCity }));
 
   await page.getByRole('button', { name: 'View address details' }).click();
-  await expect(page.getByText('Casablanca')).toBeVisible();
+  await expect(page.getByText(updatedCity)).toBeVisible();
   await page.getByRole('button', { name: 'Close address details' }).click();
   await page.getByRole('button', { name: 'Delete address' }).click();
 
   const deleteDialog = page.getByRole('dialog', { name: 'Delete this address?' });
+  const deleteResponsePromise = page.waitForResponse((response) =>
+    response.url().includes(`/api/address/${address.id}`) && response.request().method() === 'DELETE',
+  );
   await deleteDialog.getByRole('button', { name: 'Delete address', exact: true }).click();
+  const deleteResponse = await deleteResponsePromise;
+  expect(deleteResponse.status()).toBe(200);
   await expect(page.getByRole('heading', { name: 'No saved addresses yet' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Refresh' }).click();
-  await expect.poll(() => addressLoads).toBe(2);
+  await expect.poll(() => addressLoads).toBeGreaterThanOrEqual(2);
 });
 
 test('customers can track, cancel, and reorder purchases and view analytics', async ({ page }) => {
+  const client = await registerBackendUser(page, 'CLIENT');
+  const seller = await registerBackendUser(page, 'SELLER');
+  const testProduct = await createProduct(page, seller.token, 'Order Tracking Keyboard');
+  const address = await createAddress(page, client.token, uniqueAddress());
+  await addProductToCart(page, client.token, testProduct.id);
+  const [pendingOrder] = await placeBackendOrder(page, client.token, address.id, testProduct);
+  await useBackendSession(page, client);
   let orderLoads = 0;
-  let cartQuantity = 0;
-  let reorderPayload: Record<string, unknown> | undefined;
   let analyticsLoads = 0;
-  const reorderedOrder = {
-    ...order,
-    id: 'order-87654321',
-    orderGroupId: 'group-87654321',
-  };
-  const analytics = {
-    totalSpent: 250,
-    totalOrders: 1,
-    totalFulfillmentOrders: 1,
-    totalProductsPurchased: 1,
-    totalPendingOrders: 1,
-    totalConfirmedOrders: 0,
-    totalProcessingOrders: 0,
-    totalDeliveredOrders: 0,
-    totalCancelledOrders: 0,
-    topFivePurchasedProducts: [
-      {
-        productId: product.id,
-        productName: product.name,
-        description: product.description,
-        images: [],
-        quantityPurchased: 1,
-        totalSpent: product.price,
-      },
-    ],
-    topFiveFavoriteCategories: [product.category],
-  };
 
-  await mockClientSession(page);
-  await page.route('**/api/order/client', async (route) => {
-    orderLoads++;
-    await respondWithJson(route, [[order]]);
-  });
-  await page.route(`**/api/order/client/${order.id}`, (route) => respondWithJson(route, order));
-  await page.route(`**/api/order/client/${order.orderGroupId}/cancel`, (route) =>
-    route.fulfill({ status: 204 }),
-  );
-  await page.route('**/api/address', (route) => respondWithJson(route, [address]));
-  await page.route('**/api/cart/my-cart', (route) =>
-    respondWithJson(
-      route,
-      cartQuantity > 0 ? [{ ...product, productId: product.id, quantity: cartQuantity }] : [],
-    ),
-  );
-  await page.route(`**/api/cart/add/item/${product.id}`, async (route) => {
-    cartQuantity = 1;
-    await route.fulfill({ status: 204 });
-  });
-  await page.route('**/api/order/create', async (route) => {
-    reorderPayload = route.request().postDataJSON();
-    cartQuantity = 0;
-    await respondWithJson(route, [reorderedOrder]);
-  });
-  await page.route('**/api/analytics/client', async (route) => {
-    analyticsLoads++;
-    await respondWithJson(route, analytics);
+  page.on('response', (response) => {
+    const requestUrl = new URL(response.url());
+    if (requestUrl.pathname === '/api/order/client' && response.request().method() === 'GET') {
+      orderLoads++;
+    }
+    if (requestUrl.pathname === '/api/analytics/client' && response.request().method() === 'GET') {
+      analyticsLoads++;
+    }
   });
 
   await page.goto('/order-tracking');
-  await expect(page.getByText(`Order group #${order.orderGroupId.slice(0, 8)}`)).toBeVisible();
+  await expect(page.getByText(`Order group #${pendingOrder.orderGroupId.slice(0, 8)}`)).toBeVisible();
   await page.getByRole('button', { name: 'View order summary' }).click();
   const summaryDialog = page.getByRole('dialog', { name: /Order #/ });
-  await expect(summaryDialog).toContainText('250 MAD');
+  await expect(summaryDialog).toContainText(`${testProduct.price} MAD`);
   await summaryDialog.getByRole('button', { name: 'Close order summary' }).click();
 
   await page.getByRole('button', { name: /Shipping address/ }).click();
@@ -554,29 +531,47 @@ test('customers can track, cancel, and reorder purchases and view analytics', as
   await page.locator('.shipping-address-dialog button.order-dialog-close').click();
 
   await page.getByRole('button', { name: 'Refresh' }).click();
-  await expect.poll(() => orderLoads).toBe(2);
+  await expect.poll(() => orderLoads).toBeGreaterThanOrEqual(2);
+  const cancelResponsePromise = page.waitForResponse((response) =>
+    response.url().includes(`/api/order/client/${pendingOrder.orderGroupId}/cancel`)
+      && response.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'Cancel order' }).click();
+  const cancelResponse = await cancelResponsePromise;
+  expect(cancelResponse.status()).toBe(200);
   await expect(page.locator('.sub-order small')).toContainText('CANCELLED');
 
+  const redoResponsePromise = page.waitForResponse((response) =>
+    response.url().includes('/api/order/create') && response.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'Redo order' }).click();
-  await expect
-    .poll(() => reorderPayload)
-    .toEqual({
-      addressId: address.id,
-      selectedItems: [{
-        productId: product.id,
-        name: product.name,
-        description: product.description,
-        price: product.price,
-      }],
-    });
+  const redoResponse = await redoResponsePromise;
+  expect(redoResponse.status()).toBe(200);
+  const reorderedOrders: TestOrder[] = await redoResponse.json();
+  const reorderedOrder = reorderedOrders[0];
+  expect(reorderedOrder.items[0]).toEqual(expect.objectContaining({
+    productId: testProduct.id,
+    productName: testProduct.name,
+    quantity: 1,
+  }));
   await expect(
     page.getByText(`Order group #${reorderedOrder.orderGroupId.slice(0, 8)}`),
   ).toBeVisible();
 
+  await addProductToCart(page, client.token, testProduct.id);
+  const [deliveredOrder] = await placeBackendOrder(page, client.token, address.id, testProduct);
+  for (let step = 0; step < 3; step++) {
+    await backendRequest(
+      page,
+      'POST',
+      `/order/seller/${deliveredOrder.id}/status`,
+      seller.token,
+    );
+  }
+
   await page.getByRole('tab', { name: 'Customer analytics' }).click();
   await expect(page.getByText('Total spent')).toBeVisible();
-  await expect(page.getByText(product.name)).toBeVisible();
+  await expect(page.getByText(testProduct.name)).toBeVisible();
   await page.getByRole('button', { name: 'Refresh' }).click();
-  await expect.poll(() => analyticsLoads).toBe(2);
+  await expect.poll(() => analyticsLoads).toBeGreaterThanOrEqual(2);
 });

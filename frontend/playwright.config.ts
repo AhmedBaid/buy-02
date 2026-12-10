@@ -10,6 +10,7 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: 'http://127.0.0.1:4300',
+    ignoreHTTPSErrors: true,
     trace: 'on-first-retry',
   },
   projects: [
@@ -19,7 +20,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm start -- --host 127.0.0.1 --port 4300',
+    command: 'npm start -- --host 127.0.0.1 --port 4300 --proxy-config proxy.e2e.conf.json',
     url: 'http://127.0.0.1:4300/',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
