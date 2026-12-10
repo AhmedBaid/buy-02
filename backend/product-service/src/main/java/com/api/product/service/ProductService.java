@@ -110,6 +110,17 @@ public class ProductService {
         return repo.save(product).getQuantity();
     }
 
+    /** Adds stock after confirming the product belongs to the seller. */
+    public Long increaseStock(String id, long requestedQuantity, String sellerId) {
+        if (requestedQuantity <= 0) {
+            throw new IllegalArgumentException("Stock increase quantity must be positive");
+        }
+
+        Product product = findOwned(id, sellerId);
+        product.setQuantity(Math.addExact(product.getQuantity(), requestedQuantity));
+        return repo.save(product).getQuantity();
+    }
+
     private Product find(String id) {
         return repo.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
     }

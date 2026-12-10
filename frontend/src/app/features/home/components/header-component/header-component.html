@@ -6,7 +6,7 @@
     </div>
     <div class="combine">
       @if (user()?.role === 'SELLER') {
-      <button (click)="toggleCreateProduct()" class="create"><i class="fa-solid fa-plus"></i>create product</button>
+      <button (click)="toggleCreateProduct()" class="create"><i class="fa-solid fa-plus"></i><span class="teext">create product</span></button>
       }
       <button (click)="toggleTheme()" class="rrrr"
         [attr.aria-label]="themeService.currentTheme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"

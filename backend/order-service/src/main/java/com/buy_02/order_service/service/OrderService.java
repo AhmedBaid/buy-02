@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import com.buy_02.order_service.client.ProductClient;
 import com.buy_02.order_service.dto.request.OrderRequestDto;
+import com.buy_02.order_service.dto.request.SelectedProductDto;
 import com.buy_02.order_service.dto.response.ProductDetailsResponse;
 import com.buy_02.order_service.enums.OrderStatus;
 import com.buy_02.order_service.exception.GlobalException;
@@ -47,12 +49,19 @@ public class OrderService {
             throw new GlobalException("Address does not belong to the user", HttpStatus.FORBIDDEN);
         }
 
-        if (orderRequestDto.getProductIds() == null || orderRequestDto.getProductIds().isEmpty()) {
+        if (orderRequestDto.getSelectedItems() == null || orderRequestDto.getSelectedItems().isEmpty()) {
             throw new GlobalException("No products selected", HttpStatus.BAD_REQUEST);
         }
 
         Cart cart = cartService.getCart(userId);
-        Set<String> selectedProductIds = new LinkedHashSet<>(orderRequestDto.getProductIds());
+        Map<String, SelectedProductDto> selectedProducts = new LinkedHashMap<>();
+        for (SelectedProductDto selectedItem : orderRequestDto.getSelectedItems()) {
+            if (selectedItem == null || selectedItem.getProductId() == null
+                    || selectedProducts.putIfAbsent(selectedItem.getProductId(), selectedItem) != null) {
+                throw new GlobalException("Invalid selected products", HttpStatus.BAD_REQUEST);
+            }
+        }
+        Set<String> selectedProductIds = new LinkedHashSet<>(selectedProducts.keySet());
         Set<String> cartProductIds = cart.getItems().stream()
                 .map(CartItem::getProductId)
                 .collect(java.util.stream.Collectors.toSet());
@@ -76,6 +85,7 @@ public class OrderService {
             if (product.getPrice() == null || cartItem.getQuantity() == null || cartItem.getQuantity() <= 0) {
                 throw new GlobalException("Product price or cart quantity is invalid", HttpStatus.BAD_REQUEST);
             }
+            checkProductUpdates(selectedProducts.get(cartItem.getProductId()), product);
 
             String sellerId = product.getUserId();
             if (!itemsBySeller.containsKey(sellerId)) {
@@ -99,6 +109,17 @@ public class OrderService {
         List<Order> savedOrders = orderRepository.saveAll(orders);
         cartService.removeCartItems(userId, selectedProductIds);
         return savedOrders;
+    }
+
+    private void checkProductUpdates(SelectedProductDto selectedItem, ProductDetailsResponse currentProduct) {
+        if (selectedItem == null
+                || !Objects.equals(selectedItem.getName(), currentProduct.getName())
+                || !Objects.equals(selectedItem.getDescription(), currentProduct.getDescription())
+                || !Objects.equals(selectedItem.getPrice(), currentProduct.getPrice())) {
+            throw new GlobalException(
+                    "there is some update on your selected products , please refresh cart",
+                    HttpStatus.CONFLICT);
+        }
     }
 
     private OrderItem toOrderItem(CartItem cartItem, ProductDetailsResponse product) {
@@ -197,10 +218,24 @@ public class OrderService {
                         HttpStatus.FORBIDDEN);
             }
 
-            if (order.getStatus() != OrderStatus.PENDING) {
+            if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.CONFIRMED) {
                 throw new GlobalException(
-                        "Only pending orders can be canceled",
+                        "Only pending and confirmed orders can be canceled",
                         HttpStatus.BAD_REQUEST);
+            }
+        }
+
+        for (Order order : orders) {
+            if (order.getItems() == null) {
+                continue;
+            }
+            for (OrderItem item : order.getItems()) {
+                if (item.getProductId() == null || item.getQuantity() == null || item.getQuantity() <= 0) {
+                    continue;
+                }
+                if (!productClient.restoreStock(item.getProductId(), item.getQuantity(), order.getSellerId())) {
+                    continue;
+                }
             }
         }
 

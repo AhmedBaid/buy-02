@@ -1,4 +1,6 @@
 boolean deploymentStarted = false
+String e2eApplicationNetwork = null
+boolean jenkinsJoinedE2eNetwork = false
 
 def rollbackToLastHealthyRelease() {
     echo 'Attempting to rollback to the last successful release (code + images)...'
@@ -64,7 +66,7 @@ def rollbackToLastHealthyRelease() {
     def rollbackStatus = sh(
         returnStatus: true,
         script: '''
-            
+
             test -f .env
             IMAGE_TAG=last-successful
             docker compose up -d --no-build --remove-orphans --wait --wait-timeout 180
@@ -185,6 +187,7 @@ pipeline {
                 '''
             }
         }
+
         // 5. SonarQube
         stage('SonarQube') {
             steps {
@@ -281,6 +284,50 @@ pipeline {
                 '''
             }
         }
+        // 7. end to end tests
+        stage('E2E Tests') {
+            steps {
+                script {
+                    e2eApplicationNetwork = sh(
+                        returnStdout: true,
+                        script: '''
+                            docker inspect api-gateway \
+                                --format '{{range $network, $config := .NetworkSettings.Networks}}{{println $network}}{{end}}' \
+                                | head -n 1
+                        '''
+                    ).trim()
+                    if (!e2eApplicationNetwork) {
+                        error('Could not determine the Docker network used by api-gateway.')
+                    }
+
+                    def jenkinsNetworks = sh(
+                        returnStdout: true,
+                        script: '''
+                            docker inspect jenkins \
+                                --format '{{range $network, $config := .NetworkSettings.Networks}}{{println $network}}{{end}}'
+                        '''
+                    ).trim().readLines()
+
+                    if (!jenkinsNetworks.contains(e2eApplicationNetwork)) {
+                        sh "docker network connect '${e2eApplicationNetwork}' jenkins"
+                        jenkinsJoinedE2eNetwork = true
+                    }
+
+                    sh 'docker exec jenkins curl --fail --silent --show-error http://api-gateway:8080/actuator/health'
+                }
+
+                sh '''
+                echo "Installing Playwright Chromium..."
+                cd "$WORKSPACE/frontend"
+                npx playwright install --with-deps chromium
+
+                echo "Running E2E tests..."
+                BACKEND_URL=http://api-gateway:8080 CI=true npm run e2e
+
+                echo "E2E tests completed!"
+            '''
+            }
+        }
     }
 
     post {
@@ -321,6 +368,17 @@ pipeline {
         }
 
         always {
+            script {
+                if (jenkinsJoinedE2eNetwork) {
+                    def disconnectStatus = sh(
+                        returnStatus: true,
+                        script: "docker network disconnect '${e2eApplicationNetwork}' jenkins"
+                    )
+                    if (disconnectStatus != 0) {
+                        echo "WARNING: Could not disconnect Jenkins from Docker network ${e2eApplicationNetwork}."
+                    }
+                }
+            }
             sh 'rm -f .env'
             echo "Pipeline result: ${currentBuild.currentResult}"
         }

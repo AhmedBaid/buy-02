@@ -20,7 +20,7 @@ class AnalyticsServiceTest {
     private final AnalyticsService analyticsService = new AnalyticsService(orderRepository);
 
     @Test
-    void sellerAnalyticsExcludesCancelledOrdersFromRevenueAndProductTotals() {
+    void sellerAnalyticsCountsOnlyDeliveredOrdersInRevenueAndProductTotals() {
         Order pendingOrder = order(OrderStatus.PENDING, 15.0, item("product-1", 2, 5.0, "Electronics"));
         Order deliveredOrder = order(OrderStatus.DELIVERED, 14.0, item("product-2", 1, 14.0, "Fashion"));
         Order cancelledOrder = order(OrderStatus.CANCELLED, 30.0, item("product-1", 3, 10.0, "Beauty"));
@@ -29,14 +29,16 @@ class AnalyticsServiceTest {
 
         SellerAnalytics analytics = analyticsService.getSellerAnalytics("seller");
 
-        assertEquals(29.0, analytics.getTotalRevenue().doubleValue());
+        assertEquals(14.0, analytics.getTotalRevenue().doubleValue());
         assertEquals(3, analytics.getTotalOrders());
-        assertEquals(3, analytics.getTotalProductsSold());
+        assertEquals(1, analytics.getTotalProductsSold());
+        assertEquals(1, analytics.getTotalPendingOrders());
+        assertEquals(1, analytics.getTotalDeliveredOrders());
         assertEquals(1, analytics.getTotalCancelledOrders());
         assertEquals(100.0 / 3.0, analytics.getCancellationRate());
-        assertEquals("product-1", analytics.getTopFiveSellingProducts().get(0).getProductId());
-        assertEquals(10.0, analytics.getTopFiveSellingProducts().get(0).getTotalRevenue().doubleValue());
-        assertEquals(List.of("Electronics", "Fashion"), analytics.getTopFiveSellingCategories());
+        assertEquals("product-2", analytics.getTopFiveSellingProducts().get(0).getProductId());
+        assertEquals(14.0, analytics.getTopFiveSellingProducts().get(0).getTotalRevenue().doubleValue());
+        assertEquals(List.of("Fashion"), analytics.getTopFiveSellingCategories());
     }
 
     @Test
@@ -55,7 +57,7 @@ class AnalyticsServiceTest {
 
     @Test
     void sellerAnalyticsAggregatesRepeatedProductsAndRanksProductsByQuantityThenRevenue() {
-        Order order = order(OrderStatus.PENDING, 50.0,
+        Order order = order(OrderStatus.DELIVERED, 50.0,
                 item("product-1", 3, 2.0),
                 item("product-2", 3, 10.0),
                 item("product-3", 2, 1.0),
@@ -74,7 +76,7 @@ class AnalyticsServiceTest {
 
     @Test
     void sellerAnalyticsReturnsFiveCategoriesRankedByQuantitySold() {
-        Order order = order(OrderStatus.PENDING, 28.0,
+        Order order = order(OrderStatus.DELIVERED, 28.0,
                 item("product-1", 3, 1.0, "Electronics"),
                 item("product-2", 5, 1.0, "Fashion"),
                 item("product-3", 2, 1.0, "Home"),
@@ -91,20 +93,23 @@ class AnalyticsServiceTest {
     }
 
     @Test
-    void clientAnalyticsCountsSellerOrdersAsOneCheckoutAndExcludesCancelledSpend() {
+    void clientAnalyticsCountsSellerOrdersPerCheckoutAndOnlyDeliveredSpend() {
         Order firstSellerOrder = order(OrderStatus.DELIVERED, 12.0, item("product-1", 2, 6.0));
         firstSellerOrder.setOrderGroupId("checkout-1");
+        Order pendingSellerOrder = order(OrderStatus.PENDING, 20.0, item("product-3", 4, 5.0));
+        pendingSellerOrder.setOrderGroupId("checkout-2");
         Order secondSellerOrder = order(OrderStatus.CANCELLED, 8.0, item("product-2", 1, 8.0));
         secondSellerOrder.setOrderGroupId("checkout-1");
         when(orderRepository.findAllByUserId("client"))
-                .thenReturn(List.of(firstSellerOrder, secondSellerOrder));
+                .thenReturn(List.of(firstSellerOrder, pendingSellerOrder, secondSellerOrder));
 
         ClientAnalytics analytics = analyticsService.getClientAnalytics("client");
 
         assertEquals(12, analytics.getTotalSpent());
-        assertEquals(1, analytics.getTotalOrders());
-        assertEquals(2, analytics.getTotalFulfillmentOrders());
+        assertEquals(2, analytics.getTotalOrders());
+        assertEquals(3, analytics.getTotalFulfillmentOrders());
         assertEquals(2, analytics.getTotalProductsPurchased());
+        assertEquals(1, analytics.getTotalPendingOrders());
         assertEquals(1, analytics.getTotalDeliveredOrders());
         assertEquals(1, analytics.getTotalCancelledOrders());
         assertEquals("product-1", analytics.getTopFivePurchasedProducts().get(0).getProductId());
@@ -119,7 +124,7 @@ class AnalyticsServiceTest {
         withoutItems.setTotalPrice(null);
         withoutItems.setItems(null);
 
-        Order fallbackTotal = order(OrderStatus.PENDING, null,
+        Order fallbackTotal = order(OrderStatus.DELIVERED, null,
                 item("product-1", 2, 1.25, "Beauty"),
                 item(null, 3, 2.0, null),
                 item("product-2", -1, 4.0, " "),
@@ -135,7 +140,8 @@ class AnalyticsServiceTest {
         assertEquals(2, analytics.getTotalOrders());
         assertEquals(2, analytics.getTotalFulfillmentOrders());
         assertEquals(6, analytics.getTotalProductsPurchased());
-        assertEquals(1, analytics.getTotalPendingOrders());
+        assertEquals(0, analytics.getTotalPendingOrders());
+        assertEquals(1, analytics.getTotalDeliveredOrders());
         assertEquals(0, analytics.getTotalCancelledOrders());
         assertEquals("product-1", analytics.getTopFivePurchasedProducts().get(0).getProductId());
         assertEquals(2.5, analytics.getTopFivePurchasedProducts().get(0).getTotalSpent().doubleValue());

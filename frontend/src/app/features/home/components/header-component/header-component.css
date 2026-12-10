@@ -559,3 +559,9 @@ header {
     font-size: .78rem;
   }
 }
+
+@media (max-width: 400px) {
+  .create .teext {
+    display: none;
+  }
+}

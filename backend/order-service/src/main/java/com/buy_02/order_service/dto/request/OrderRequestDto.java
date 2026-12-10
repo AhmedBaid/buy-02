@@ -4,6 +4,8 @@ import java.util.List;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 
 @Getter
@@ -12,5 +14,5 @@ public class OrderRequestDto {
     private String addressId;
 
     @NotEmpty(message = "At least one product must be selected")
-    private List<@NotBlank(message = "Product ID is required") String> productIds;
+    private List<@NotNull @Valid SelectedProductDto> selectedItems;
 }

@@ -26,4 +26,9 @@ public interface ProductApi {
     ProductStockResponse decreaseStock(@PathVariable("id") String id,
             @RequestParam("quantity") long quantity,
             @RequestHeader Map<String, String> headers);
+
+    @PutMapping("/{id}/stock/increase")
+    ProductStockResponse increaseStock(@PathVariable("id") String id,
+            @RequestParam("quantity") long quantity,
+            @RequestHeader Map<String, String> headers);
 }

@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -98,6 +100,26 @@ class ProductClientTest {
         when(api.decreaseStock(eq("down"), eq(1L), anyMap()))
                 .thenThrow(mock(FeignException.class));
         assertStatus(HttpStatus.SERVICE_UNAVAILABLE, () -> productClient.decreaseStock("down", 1L, "seller-1"));
+    }
+
+    @Test
+    void restoreStockUsesSellerHeadersAndReturnsFalseForDeletedProducts() {
+        when(api.increaseStock(eq("deleted"), eq(1L), anyMap()))
+                .thenThrow(mock(FeignException.NotFound.class));
+
+        assertTrue(productClient.restoreStock("product-1", 2L, "seller-1"));
+        assertFalse(productClient.restoreStock("deleted", 1L, "seller-1"));
+        verify(api).increaseStock("product-1", 2L,
+                Map.of("X-User-Id", "seller-1", "X-User-Role", "SELLER"));
+    }
+
+    @Test
+    void restoreStockReportsProductServiceFailures() {
+        when(api.increaseStock(eq("down"), eq(1L), anyMap()))
+                .thenThrow(mock(FeignException.class));
+
+        assertStatus(HttpStatus.SERVICE_UNAVAILABLE,
+                () -> productClient.restoreStock("down", 1L, "seller-1"));
     }
 
     private void assertStatus(HttpStatus expected, org.junit.jupiter.api.function.Executable action) {

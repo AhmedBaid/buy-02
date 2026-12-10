@@ -78,6 +78,13 @@ public class ProductController {
     }
 
     @SecurityRequirement(name = "bearerAuth")
+    @PutMapping("/{id}/stock/increase")
+    public ProductStockResponse increaseStock(@PathVariable String id,
+            @RequestParam long quantity, Authentication auth) {
+        return new ProductStockResponse(id, service.increaseStock(id, quantity, auth.getName()));
+    }
+
+    @SecurityRequirement(name = "bearerAuth")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ProductResponse create(@Valid @RequestBody ProductRequest req, Authentication auth) {

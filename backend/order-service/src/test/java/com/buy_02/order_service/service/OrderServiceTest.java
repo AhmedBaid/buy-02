@@ -18,6 +18,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.buy_02.order_service.client.ProductClient;
 import com.buy_02.order_service.dto.request.OrderRequestDto;
+import com.buy_02.order_service.dto.request.SelectedProductDto;
 import com.buy_02.order_service.dto.response.ProductDetailsResponse;
 import com.buy_02.order_service.enums.OrderStatus;
 import com.buy_02.order_service.exception.GlobalException;
@@ -25,6 +26,7 @@ import com.buy_02.order_service.models.Address;
 import com.buy_02.order_service.models.Cart;
 import com.buy_02.order_service.models.CartItem;
 import com.buy_02.order_service.models.Order;
+import com.buy_02.order_service.models.OrderItem;
 import com.buy_02.order_service.repository.AddressRepository;
 import com.buy_02.order_service.repository.OrderRepository;
 
@@ -59,6 +61,34 @@ class OrderServiceTest {
         verify(productClient).decreaseStock("product-1", 2L, "seller-1");
         verify(productClient).decreaseStock("product-2", 1L, "seller-2");
         verify(cartService).removeCartItems("client-1", java.util.Set.of("product-1", "product-2"));
+    }
+
+    @Test
+    void createOrderRejectsProductsUpdatedSinceCartWasLoaded() {
+        prepareOneProductOrder();
+        ProductDetailsResponse changedName = product("seller-1", 10.0, "Electronics");
+        changedName.setName("Updated product");
+        ProductDetailsResponse changedDescription = product("seller-1", 10.0, "Electronics");
+        changedDescription.setDescription("Updated description");
+        ProductDetailsResponse changedPrice = product("seller-1", 11.0, "Electronics");
+        when(productClient.getProductDetails("product-1"))
+                .thenReturn(changedName, changedDescription, changedPrice);
+
+        for (int attempt = 0; attempt < 3; attempt++) {
+            GlobalException error = assertThrows(GlobalException.class,
+                    () -> orderService.createOrder(request("address-1", List.of("product-1")), "client-1"));
+            assertEquals(HttpStatus.CONFLICT, error.getStatus());
+            assertEquals(
+                    "there is some update on your selected products , please refresh cart",
+                    error.getMessage());
+        }
+
+        verifyNoInteractions(orderRepository);
+        verify(cartService, org.mockito.Mockito.never())
+                .removeCartItems(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anySet());
+        verify(productClient, org.mockito.Mockito.never())
+                .decreaseStock(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyLong(),
+                        org.mockito.ArgumentMatchers.anyString());
     }
 
     @Test
@@ -228,16 +258,29 @@ class OrderServiceTest {
     }
 
     @Test
-    void cancelOrderCancelsAllPendingOrdersInCheckout() {
+    void cancelOrderRestoresStockAndCancelsCheckoutWhenAProductWasDeleted() {
         Order first = order("client-1", "seller-1", "checkout-1", OrderStatus.PENDING);
-        Order second = order("client-1", "seller-2", "checkout-1", OrderStatus.PENDING);
+        first.setItems(List.of(
+                orderItem("product-1", 2L),
+                orderItem("deleted-product", 1L),
+                orderItem("product-2", 3L)));
+        Order second = order("client-1", "seller-2", "checkout-1", OrderStatus.CONFIRMED);
+        second.setItems(List.of(orderItem("product-3", 4L)));
         List<Order> checkout = List.of(first, second);
         when(orderRepository.findByOrderGroupId("checkout-1")).thenReturn(checkout);
+        when(productClient.restoreStock("product-1", 2L, "seller-1")).thenReturn(true);
+        when(productClient.restoreStock("deleted-product", 1L, "seller-1")).thenReturn(false);
+        when(productClient.restoreStock("product-2", 3L, "seller-1")).thenReturn(true);
+        when(productClient.restoreStock("product-3", 4L, "seller-2")).thenReturn(true);
 
         orderService.cancelOrder("client-1", "checkout-1");
 
         assertEquals(OrderStatus.CANCELLED, first.getStatus());
         assertEquals(OrderStatus.CANCELLED, second.getStatus());
+        verify(productClient).restoreStock("product-1", 2L, "seller-1");
+        verify(productClient).restoreStock("deleted-product", 1L, "seller-1");
+        verify(productClient).restoreStock("product-2", 3L, "seller-1");
+        verify(productClient).restoreStock("product-3", 4L, "seller-2");
         verify(orderRepository).saveAll(checkout);
     }
 
@@ -249,8 +292,20 @@ class OrderServiceTest {
     private OrderRequestDto request(String addressId, List<String> productIds) {
         OrderRequestDto request = new OrderRequestDto();
         ReflectionTestUtils.setField(request, "addressId", addressId);
-        ReflectionTestUtils.setField(request, "productIds", productIds);
+        List<SelectedProductDto> selectedItems = productIds == null
+                ? null
+                : productIds.stream().map(this::selectedProduct).toList();
+        ReflectionTestUtils.setField(request, "selectedItems", selectedItems);
         return request;
+    }
+
+    private SelectedProductDto selectedProduct(String productId) {
+        SelectedProductDto selectedProduct = new SelectedProductDto();
+        selectedProduct.setProductId(productId);
+        selectedProduct.setName("Product");
+        selectedProduct.setDescription("Description");
+        selectedProduct.setPrice(productId.equals("product-2") ? 4.0 : 10.0);
+        return selectedProduct;
     }
 
     private Address address(String userId) {
@@ -268,6 +323,8 @@ class OrderServiceTest {
     private ProductDetailsResponse product(String sellerId, Double price, String category) {
         ProductDetailsResponse product = new ProductDetailsResponse();
         product.setUserId(sellerId);
+        product.setName("Product");
+        product.setDescription("Description");
         product.setPrice(price);
         product.setCategory(category);
         return product;
@@ -280,6 +337,13 @@ class OrderServiceTest {
         order.setOrderGroupId(groupId);
         order.setStatus(status);
         return order;
+    }
+
+    private OrderItem orderItem(String productId, long quantity) {
+        var item = new OrderItem();
+        item.setProductId(productId);
+        item.setQuantity(quantity);
+        return item;
     }
 
     private void assertStatus(HttpStatus expected, org.junit.jupiter.api.function.Executable action) {

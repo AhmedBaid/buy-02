@@ -523,11 +523,22 @@ export class ProfilePage implements OnDestroy {
         }),
         switchMap((address) =>
           this.cartService.getMyCart().pipe(
-            switchMap((items) => this.prepareCartForRedo(productQuantities, items)),
-            switchMap(() =>
+            switchMap((items) =>
+              this.prepareCartForRedo(productQuantities, items).pipe(
+                switchMap(() => this.cartService.getMyCart()),
+              ),
+            ),
+            switchMap((items) =>
               this.orderService.createOrder({
                 addressId: address.id,
-                productIds: [...productQuantities.keys()],
+                selectedItems: items
+                  .filter((item) => productQuantities.has(item.productId))
+                  .map(({ productId, name, description, price }) => ({
+                    productId,
+                    name,
+                    description,
+                    price,
+                  })),
               }),
             ),
           ),

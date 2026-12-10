@@ -67,4 +67,18 @@ public class ProductClient {
             throw new GlobalException("product service is unavailable", HttpStatus.SERVICE_UNAVAILABLE);
         }
     }
+
+    /** Restores stock; returns false when the product has already been deleted. */
+    public boolean restoreStock(String productId, long quantity, String sellerId) {
+        try {
+            api.increaseStock(productId, quantity, Map.of(
+                    userIdHeader, sellerId,
+                    roleHeader, "SELLER"));
+            return true;
+        } catch (FeignException.NotFound e) {
+            return false;
+        } catch (FeignException e) {
+            throw new GlobalException("product service is unavailable", HttpStatus.SERVICE_UNAVAILABLE);
+        }
+    }
 }

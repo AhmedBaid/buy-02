@@ -1,8 +1,8 @@
 
-.PHONY: up password clean-c down up-app down-app test test-frontend test-backend sonarqube run-dev
+.PHONY: jenkins password clean-c down-jenkins app down-app test test-frontend test-backend sonarqube run-dev e2e
 
 # Build and start Jenkins
-up:
+jenkins:
 	cd jenkins && docker compose up -d --build
 
 # Display Jenkins initial admin password
@@ -10,11 +10,11 @@ password:
 	docker exec -it jenkins bash -c 'cat /var/jenkins_home/secrets/initialAdminPassword'
 
 # Stop and remove Jenkins containers
-down:
+down-jenkins:
 	cd jenkins && docker compose down
 
 # run the application 
-up-app:
+app:
 	docker compose up -d --build --wait
 
 # Stop and remove the application containers
@@ -47,4 +47,7 @@ sonarqube:
 	cd sonarqube && docker compose up -d
 
 run-dev:
-	docker compose -f compose.yml -f compose.dev.yml up -d --build
+	docker compose -f compose.yml -f compose.dev.yml up -d --build --wait
+
+e2e:
+	cd frontend && npm run e2e

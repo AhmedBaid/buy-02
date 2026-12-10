@@ -255,7 +255,10 @@ describe('CartPage', () => {
 
     expect(orderService.createOrder).toHaveBeenCalledWith({
       addressId: 'address-1',
-      productIds: ['product-1', 'product-2'],
+      selectedItems: [
+        { productId: 'product-1', name: 'Phone', description: 'A smart phone', price: 500 },
+        { productId: 'product-2', name: 'Book', description: '', price: 20 },
+      ],
     });
     expect(component.orderPlaced()).toBe(true);
     expect(component.placedOrderCount()).toBe(1);
@@ -284,6 +287,25 @@ describe('CartPage', () => {
     orderService.createOrder.mockReturnValueOnce(throwError(() => ({})));
     component.placeOrder();
     expect(toast.show).toHaveBeenCalledWith('Unable to place your order. Please try again.', 'error', 3500);
+  });
+
+  it('shows the refresh-cart message when selected products have changed', () => {
+    loadItems();
+    component.chooseAddress(address);
+    orderService.createOrder.mockReturnValueOnce(
+      throwError(() => ({
+        error: { message: 'there is some update on your selected products , please refresh cart' },
+      })),
+    );
+
+    component.placeOrder();
+
+    expect(toast.show).toHaveBeenCalledWith(
+      'there is some update on your selected products , please refresh cart',
+      'error',
+      3500,
+    );
+    expect(component.orderPlaced()).toBe(false);
   });
 
   it('guards checkout cancellation while placing an order', () => {

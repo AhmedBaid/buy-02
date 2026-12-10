@@ -139,7 +139,7 @@
   border: 1px solid var(--line);
   border-radius: 18px;
   box-shadow: 0 12px 32px rgb(17 24 39 / 0.07);
-  margin-top: 2.6rem;
+  margin-top: 60px;
 }
 
 .search-row {
@@ -630,3 +630,4 @@
     transition: none;
   }
 }
+

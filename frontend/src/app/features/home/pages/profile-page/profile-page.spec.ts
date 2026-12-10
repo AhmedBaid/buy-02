@@ -318,7 +318,16 @@ describe('ProfilePage', () => {
       country: 'Country',
     };
     addressService.getMyAddresses.mockReturnValue(of([address]));
-    cartService.getMyCart.mockReturnValue(of([]));
+    cartService.getMyCart
+      .mockReturnValueOnce(of([]))
+      .mockReturnValueOnce(of([{
+        productId: 'product-1',
+        quantity: 2,
+        name: 'Product',
+        description: '',
+        price: 10,
+        imageUrls: [],
+      }]));
 
     component.redoOrder([
       {
@@ -343,7 +352,12 @@ describe('ProfilePage', () => {
     expect(cartService.increaseItem).toHaveBeenCalledWith('product-1');
     expect(orderService.createOrder).toHaveBeenCalledWith({
       addressId: 'address-1',
-      productIds: ['product-1'],
+      selectedItems: [{
+        productId: 'product-1',
+        name: 'Product',
+        description: '',
+        price: 10,
+      }],
     });
     expect(addressService.addAddress).not.toHaveBeenCalled();
     expect(toast.show).toHaveBeenCalledWith('Your order has been placed again.', 'success', 3500);
@@ -570,7 +584,12 @@ describe('ProfilePage', () => {
     expect(cartService.decreaseItem).toHaveBeenCalledWith('product-1');
     expect(orderService.createOrder).toHaveBeenCalledWith({
       addressId: 'new-address',
-      productIds: ['product-1'],
+      selectedItems: [{
+        productId: 'product-1',
+        name: 'Product',
+        description: '',
+        price: 10,
+      }],
     });
     expect(component.clientOrderGroups()[0][0].id).toBe('new-order');
   });

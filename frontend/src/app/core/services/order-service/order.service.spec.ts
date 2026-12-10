@@ -22,7 +22,15 @@ describe('OrderService', () => {
   afterEach(() => httpTesting.verify());
 
   it('creates an order with the selected address and products', () => {
-    const requestBody = { addressId: 'address-1', productIds: ['product-1'] };
+    const requestBody = {
+      addressId: 'address-1',
+      selectedItems: [{
+        productId: 'product-1',
+        name: 'Phone',
+        description: 'A smart phone',
+        price: 500,
+      }],
+    };
 
     service.createOrder(requestBody).subscribe();
 
