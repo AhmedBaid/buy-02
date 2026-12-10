@@ -46,8 +46,8 @@ ng test
 
 ## Running end-to-end tests
 
-The Playwright E2E tests use the real backend through the frontend Caddy reverse proxy at
-`https://localhost:4200/api`. Start the Compose stack from the repository root first:
+The Playwright E2E tests use the real backend. Locally, they use the frontend Caddy reverse proxy
+at `https://localhost:4200/api`. Start the Compose stack from the repository root first:
 
 ```bash
 make run-dev
@@ -62,9 +62,12 @@ npm run e2e
 
 On Linux, `--with-deps` installs the system libraries Chromium needs (including `libglib-2.0.so.0`). In CI, the Jenkins E2E stage installs these dependencies automatically.
 
-The Angular test server proxies `/api` to Caddy without removing the prefix; Caddy's `handle_path`
-then removes it before forwarding requests to the API gateway. This avoids connecting to the
-gateway's development-only host port directly.
+By default, Playwright uses `BACKEND_URL=https://localhost:4200/api` and the Angular test server
+proxies `/api` through Caddy, which removes the prefix before forwarding to the gateway. Jenkins
+sets `BACKEND_URL=http://api-gateway:8080`, joins the application Docker network, and uses the
+gateway proxy configuration directly. This avoids using `localhost` to reach a service in another
+container. Set `BACKEND_PROXY_CONFIG` only when a custom backend URL needs a non-default proxy
+configuration.
 
 Before running tests, Playwright checks that the product, user, and order services are reachable.
 It retries every two seconds for up to three minutes, and reports the last response statuses if
