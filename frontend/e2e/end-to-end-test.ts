@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-
-const backendBaseUrl = 'https://localhost:4200/api';
+import { E2E_API_BASE_URL } from './test-config';
 
 type UserRole = 'CLIENT' | 'SELLER';
 
@@ -73,7 +72,7 @@ async function backendRequest(
   token?: string,
   data?: object,
 ) {
-  const response = await page.context().request.fetch(`${backendBaseUrl}${path}`, {
+  const response = await page.context().request.fetch(`${E2E_API_BASE_URL}${path}`, {
     method,
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     data,

@@ -66,6 +66,10 @@ The Angular test server proxies `/api` to Caddy without removing the prefix; Cad
 then removes it before forwarding requests to the API gateway. This avoids connecting to the
 gateway's development-only host port directly.
 
+Before running tests, Playwright checks that the product, user, and order services are reachable.
+It retries every two seconds for up to three minutes, and reports the last response statuses if
+the services do not become ready.
+
 The tests create uniquely named users, products, addresses, and orders in the backend. Run them
 against a local test environment; the data is not automatically removed.
 
