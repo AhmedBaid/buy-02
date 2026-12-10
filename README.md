@@ -18,12 +18,15 @@ Users register as **clients** (browse products) or **sellers** (manage their own
                        +--------------+        +-------------------+
                        | api-gateway  |------->| discovery-service |  (Eureka)
                        +--------------+        +-------------------+
-                        |      |      |
-               +--------+      |      +---------+
-               v               v                v
-        user-service   product-service   media-service ---> media-storage (S3-compatible)
-               |               |                |
-            user-db       product-mongo     media-mongo
+                        |      |      |      |
+               +--------+      |      +------+------+
+               v               v             v      v
+        user-service   product-service   media-service   order-service
+               |               |                |              |
+            user-db       product-mongo     media-mongo     order-mongo
+                                              |
+                                        media-storage
+                                        (S3-compatible)
 ```
 
 | Service             | Role                                                           | Data                                                       |
@@ -34,6 +37,7 @@ Users register as **clients** (browse products) or **sellers** (manage their own
 | `user-service`      | Registration, login (JWT), profiles, roles `CLIENT` / `SELLER` | MongoDB (`user-db`)                                        |
 | `product-service`   | Product catalog (CRUD, ownership)                              | MongoDB (`product-mongo`)                                  |
 | `media-service`     | Image upload and download (2 MB limit, content checks)         | MongoDB (`media-mongo`) + object storage (`media-storage`) |
+| `order-service`     | Carts, addresses, checkout, order management, and analytics    | MongoDB (`order-mongo`)                                    |
 
 **Tech stack:** Java 21, Spring Boot 4, Spring Security, Spring Cloud (Gateway, Eureka), MongoDB 7,
 S3-compatible object storage (`pgsty/minio`), Docker Compose, Angular, Caddy (HTTPS), Jenkins, and SonarQube.
@@ -61,7 +65,7 @@ The OpenAPI documentation of each service is published here:
 | Media service   | <https://registry.scalar.com/@default-team-wyzcr/apis/openapi-definition-3@v0#description/introduction> |
 
 Each service also serves its own spec at `/v3/api-docs` (and Swagger UI at `/swagger-ui.html`)
-when its dev port is open (see *Development ports*). Re-publish the registry copy whenever an endpoint changes.
+when it is running. Development ports are exposed by `make run-dev`. Re-publish the registry copy whenever an endpoint changes.
 
 ### Endpoints at a glance
 
@@ -77,8 +81,13 @@ All external API calls go through Caddy via HTTPS at `https://yourdomain.com/api
 | Media   | `GET /api/media/images/{id}`                                 | public                                    |
 | Media   | `POST /api/media/images`                                     | SELLER                                    |
 | Media   | `DELETE /api/media/images/{id}`                              | SELLER (owner)                            |
+| Order   | `POST /api/order/create`, `GET /api/order/client`             | CLIENT                                    |
+| Order   | `GET /api/order/client/{orderId}`, `POST /api/order/client/{groupId}/cancel` | CLIENT (owner) |
+| Order   | `GET /api/order/seller`, `GET /api/order/seller/{orderId}`     | SELLER                                    |
+| Order   | `POST /api/order/seller/{orderId}/status`                     | SELLER                                    |
 
 Product lists are paged (`page`, `size`, `sort`; `size` is capped at 100).
+The Order Service also provides cart and address management and client/seller order analytics. At checkout, it checks selected product details against the current catalog before creating the order.
 
 ### How products and images work together
 
@@ -106,41 +115,34 @@ Errors share one JSON shape:
 | 401    | Not authenticated                                    |
 | 403    | Authenticated, but the role is not allowed           |
 | 404    | Not found, or not owned by you                       |
+| 409    | Selected product details changed; refresh the cart   |
 | 503    | A required service is unavailable                    |
 
 ## Run it
 
-Requirements: Docker with Compose and a local `.env` file containing the settings in [Configuration](#configuration).
+Requirements: Docker with Compose and a valid `.env` file in the repository root. Define all required variables referenced by `compose.yml` and use the settings in [Configuration](#configuration) as a guide; no `.env.example` is included. Keep credentials and secrets out of source control.
 
 ```bash
-# Create .env locally; this repository does not include an .env.example.
-docker compose up -d --build
+# Production: build and start the production Compose stack (Caddy and containerized frontend).
+make app
+```
 
-# Run the Angular development server with live reload.
+Stop the production stack with `make down-app`.
+
+For development, use the Compose override to expose service and database ports:
+
+```bash
+make run-dev
+```
+
+Stop the development stack with `make down-app`. To run Angular locally with live reload, stop the Compose frontend first, then start the Angular development server:
+
+```bash
+docker compose stop frontend
 cd frontend && npm ci && npm start
 ```
 
-Open `http://localhost:4200`. During development, Angular proxies `/api/*` to
-the API gateway on `http://localhost:8080`, removing the `/api` prefix before
-forwarding. This keeps browser calls same-origin and avoids CORS issues.
-
-To run the containerized frontend instead, opt into its Compose profile:
-
-```bash
-docker compose --profile containerized-frontend up -d --build
-```
-
-### Development ports
-
-`compose.dev.yml` opens extra ports so you can reach each service directly:
-
-```bash
-docker compose -f compose.yml -f compose.dev.yml up -d --build
-```
-
-In this mode you can test the services without a JWT by sending the identity headers yourself (directly to the backend services if ports are exposed, or via Caddy path routing).
-
-Never use direct debugging ports in a shared or production environment.
+The Angular dev server is available at `http://localhost:4200` and proxies `/api/*` to the API gateway at `http://localhost:8080`. `make run-dev` also exposes backend and database ports for local debugging; do not expose these ports in production or shared environments.
 
 ## Jenkins CI/CD
 
@@ -239,9 +241,11 @@ Create a local `.env` file using the variables below. It is not committed, and n
 | `API_GATEWAY_PORT`                             | gateway                       | Internal port                              |
 | `DOMAIN_NAME`                                  | caddy                         | Domain name for automatic TLS/HTTPS        |
 | `CORS_ALLOWED_ORIGINS`                         | gateway                       | Allowed frontend origin(s)                 |
+| `USER_SERVICE_NAME`, `PRODUCT_SERVICE_NAME`, `MEDIA_SERVICE_NAME` | gateway | Eureka service IDs |
 | `USERDB_*`                                     | user                          | User database host, name, credentials      |
 | `PRODUCT_MONGO_*`, `PRODUCT_MONGO_URI`         | product                       | Product database                           |
 | `MEDIA_MONGO_*`, `MEDIA_MONGO_URI`             | media                         | Media database                             |
+| `ORDER_MONGO_*`, `ORDER_MONGO_URI`             | order                         | Order database                             |
 | `MEDIA_STORAGE_*`                              | media, media-storage          | Storage endpoint, credentials, bucket name |
 
 ## Project structure
@@ -253,6 +257,7 @@ buy-01/
   user-service/        users, auth, profiles
   product-service/     product catalog
   media-service/       image upload and storage
+  order-service/       cart, address, checkout, and order management
   caddy/               Caddyfile & reverse proxy configuration
   jenkins/             Jenkins container configuration
   sonarqube/           SonarQube Community container configuration

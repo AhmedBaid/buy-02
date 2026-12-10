@@ -47,7 +47,7 @@ sonarqube:
 	cd sonarqube && docker compose up -d
 
 run-dev:
-	docker compose -f compose.yml -f compose.dev.yml up -d --build
+	docker compose -f compose.yml -f compose.dev.yml up -d --build --wait
 
 e2e:
 	cd frontend && npm run e2e
