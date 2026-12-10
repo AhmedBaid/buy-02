@@ -201,12 +201,17 @@ export class CartPage implements OnInit {
 
   placeOrder(): void {
     const address = this.selectedAddress();
-    const productIds = this.selectedItems().map((item) => item.productId);
-    if (!address || productIds.length === 0 || this.isPlacingOrder()) return;
+    const selectedItems = this.selectedItems().map(({ productId, name, description, price }) => ({
+      productId,
+      name,
+      description,
+      price,
+    }));
+    if (!address || selectedItems.length === 0 || this.isPlacingOrder()) return;
 
     this.isPlacingOrder.set(true);
     this.orderService
-      .createOrder({ addressId: address.id, productIds })
+      .createOrder({ addressId: address.id, selectedItems })
       .pipe(finalize(() => this.isPlacingOrder.set(false)))
       .subscribe({
         next: (orders) => {

@@ -5,7 +5,14 @@ import { API_URL } from '../../const/variables';
 
 export interface CreateOrderRequest {
   addressId: string;
-  productIds: string[];
+  selectedItems: SelectedProduct[];
+}
+
+export interface SelectedProduct {
+  productId: string;
+  name: string;
+  description: string;
+  price: number;
 }
 
 export interface Order {

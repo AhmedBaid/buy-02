@@ -338,7 +338,15 @@ test('customers can add products to the cart and complete checkout', async ({ pa
   await page.getByRole('button', { name: 'Place order' }).click();
 
   await expect(page.getByRole('status')).toContainText('Order placed successfully');
-  expect(orderPayload).toEqual({ addressId: address.id, productIds: [product.id] });
+  expect(orderPayload).toEqual({
+    addressId: address.id,
+    selectedItems: [{
+      productId: product.id,
+      name: product.name,
+      description: product.description,
+      price: product.price,
+    }],
+  });
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByText('Your cart is empty.')).toBeVisible();
 
@@ -555,7 +563,12 @@ test('customers can track, cancel, and reorder purchases and view analytics', as
     .poll(() => reorderPayload)
     .toEqual({
       addressId: address.id,
-      productIds: [product.id],
+      selectedItems: [{
+        productId: product.id,
+        name: product.name,
+        description: product.description,
+        price: product.price,
+      }],
     });
   await expect(
     page.getByText(`Order group #${reorderedOrder.orderGroupId.slice(0, 8)}`),
