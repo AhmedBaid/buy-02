@@ -56,8 +56,11 @@ make run-dev
 Then run the tests from `frontend/`:
 
 ```bash
+npx playwright install --with-deps chromium
 npm run e2e
 ```
+
+On Linux, `--with-deps` installs the system libraries Chromium needs (including `libglib-2.0.so.0`). In CI, the Jenkins E2E stage installs these dependencies automatically.
 
 The Angular test server proxies `/api` to Caddy without removing the prefix; Caddy's `handle_path`
 then removes it before forwarding requests to the API gateway. This avoids connecting to the

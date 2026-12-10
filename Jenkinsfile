@@ -288,7 +288,7 @@ pipeline {
                 sh '''
                 echo "Installing Playwright Chromium..."
                 cd "$WORKSPACE/frontend"
-                npx playwright install chromium
+                npx playwright install --with-deps chromium
 
                 echo "Running E2E tests..."
                 npm run e2e
