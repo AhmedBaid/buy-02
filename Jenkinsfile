@@ -190,7 +190,7 @@ pipeline {
                 sh '''
                     echo "Running E2E tests for frontend..."
                     cd "$WORKSPACE/frontend"
-                    npm run e2e -- --watch=false
+                    npm run e2e
                     echo "E2E tests completed!"
                 '''
             }
